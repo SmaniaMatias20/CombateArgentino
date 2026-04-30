@@ -1,0 +1,41 @@
+[gd_scene format=3 uid="uid://ds4jn8ipxxwwa"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_62yrr"]
+size = Vector2(1155.5, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_8w1ri"]
+size = Vector2(17, 677)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bji6c"]
+size = Vector2(16, 673)
+
+[node name="stage_base" type="Node2D" unique_id=1255260069]
+
+[node name="background" type="Sprite2D" parent="." unique_id=2056156834]
+
+[node name="floor" type="StaticBody2D" parent="." unique_id=296845571]
+
+[node name="floor_collision" type="CollisionShape2D" parent="floor" unique_id=756565165]
+position = Vector2(3, 329)
+shape = SubResource("RectangleShape2D_62yrr")
+
+[node name="left_limit" type="StaticBody2D" parent="." unique_id=102746958]
+
+[node name="left_collision" type="CollisionShape2D" parent="left_limit" unique_id=1878895562]
+position = Vector2(-575, 3)
+shape = SubResource("RectangleShape2D_8w1ri")
+
+[node name="right_limit" type="StaticBody2D" parent="." unique_id=339416653]
+
+[node name="right_collision" type="CollisionShape2D" parent="right_limit" unique_id=1795338981]
+position = Vector2(579, -4)
+shape = SubResource("RectangleShape2D_bji6c")
+
+[node name="player_spawn" type="Node2D" parent="." unique_id=185553216]
+position = Vector2(-200, 0)
+
+[node name="enemy_spawn" type="Node2D" parent="." unique_id=1292205295]
+position = Vector2(200, 0)
+
+[node name="camera" type="Camera2D" parent="." unique_id=1056410038]
+position = Vector2(0, -1)
