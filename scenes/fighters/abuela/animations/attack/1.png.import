@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://823lkyht5pce"
-path="res://.godot/imported/abuela.png-c5404b98d390e157917a5bd414632bbf.ctex"
+uid="uid://uthc4hwwpwd0"
+path="res://.godot/imported/1.png-ece4bdb2c278eec4ca5534301e1cad6d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/fighters/abuela/abuela.png"
-dest_files=["res://.godot/imported/abuela.png-c5404b98d390e157917a5bd414632bbf.ctex"]
+source_file="res://scenes/fighters/abuela/animations/attack/1.png"
+dest_files=["res://.godot/imported/1.png-ece4bdb2c278eec4ca5534301e1cad6d.ctex"]
 
 [params]
 

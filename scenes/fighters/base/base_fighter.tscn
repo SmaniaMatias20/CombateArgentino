@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://dem470fejxn43"]
 
 [ext_resource type="Script" uid="uid://oblh4hmuf6vy" path="res://scenes/fighters/base/base_fighter.gd" id="1_tlfak"]
-[ext_resource type="Texture2D" uid="uid://cbxboi02jyuy8" path="res://assets/sprites/fighters/puma_porteno/puma.png" id="2_20ye7"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_tlfak"]
 animations = [{
@@ -10,17 +9,11 @@ animations = [{
 "name": &"default",
 "speed": 5.0
 }, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("2_20ye7")
-}],
+"frames": [],
 "loop": true,
 "name": &"idle",
 "speed": 5.0
 }]
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_20ye7"]
-size = Vector2(459, 430)
 
 [node name="BaseFighter" type="CharacterBody2D" unique_id=132777611]
 script = ExtResource("1_tlfak")
@@ -28,10 +21,6 @@ script = ExtResource("1_tlfak")
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=989226645]
 sprite_frames = SubResource("SpriteFrames_tlfak")
 animation = &"idle"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=13296314]
-position = Vector2(-0.5, -1)
-shape = SubResource("RectangleShape2D_20ye7")
 
 [node name="Area2D" type="Area2D" parent="." unique_id=1644673878]
 

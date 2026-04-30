@@ -1,0 +1,77 @@
+[gd_scene format=3 uid="uid://bkvwb7tj7nyn5"]
+
+[ext_resource type="Texture2D" uid="uid://bv2f17ollxk1j" path="res://scenes/fighters/taxista/animations/walk/1.png" id="1_1jeht"]
+[ext_resource type="Texture2D" uid="uid://cmwks16x6mi45" path="res://scenes/fighters/taxista/animations/idle/1.png" id="1_axvxo"]
+[ext_resource type="Texture2D" uid="uid://cdw8x7nj40doy" path="res://scenes/fighters/taxista/animations/attack/2.png" id="1_s7fg4"]
+[ext_resource type="Texture2D" uid="uid://cp5cydy4pkgwc" path="res://scenes/fighters/taxista/animations/walk/2.png" id="2_axvxo"]
+[ext_resource type="Texture2D" uid="uid://bu22pocwc6dx1" path="res://scenes/fighters/taxista/animations/attack/1.png" id="2_vhog8"]
+[ext_resource type="Texture2D" uid="uid://qna8j3jfqo6w" path="res://scenes/fighters/taxista/animations/walk/3.png" id="3_kta1p"]
+[ext_resource type="Texture2D" uid="uid://b70m3kwbycw1t" path="res://scenes/fighters/taxista/animations/walk/4.png" id="4_s7fg4"]
+[ext_resource type="Texture2D" uid="uid://dwiubq41sd3kd" path="res://scenes/fighters/taxista/animations/walk/5.png" id="5_vhog8"]
+[ext_resource type="Texture2D" uid="uid://dc26dlxleh4yi" path="res://scenes/fighters/taxista/animations/walk/6.png" id="6_uoej2"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_kta1p"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_s7fg4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_vhog8")
+}],
+"loop": false,
+"name": &"attack",
+"speed": 5.0
+}, {
+"frames": [],
+"loop": true,
+"name": &"crouch",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_axvxo")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_1jeht")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_axvxo")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_kta1p")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_s7fg4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_vhog8")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_uoej2")
+}],
+"loop": true,
+"name": &"walk",
+"speed": 5.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_axvxo"]
+size = Vector2(169, 224)
+
+[node name="taxista" type="CharacterBody2D" unique_id=761519827]
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1120060179]
+position = Vector2(-1, -6)
+scale = Vector2(0.57194245, 0.5192307)
+sprite_frames = SubResource("SpriteFrames_kta1p")
+animation = &"attack"
+offset = Vector2(-200, 0)
+
+[node name="collision_standard" type="CollisionShape2D" parent="." unique_id=1942764683]
+position = Vector2(0.5, -8)
+shape = SubResource("RectangleShape2D_axvxo")

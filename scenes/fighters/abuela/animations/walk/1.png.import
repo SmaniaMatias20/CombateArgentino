@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dgctdawkrqevv"
-path="res://.godot/imported/abuela_walk_2.png-471fff94eb3205475d5834f519bd8d7d.ctex"
+uid="uid://bq85h8ep3mkar"
+path="res://.godot/imported/1.png-9ba31c27388e0bc286635b3dff2fbaf7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://scenes/fighters/abuela/abuela_walk_2.png"
-dest_files=["res://.godot/imported/abuela_walk_2.png-471fff94eb3205475d5834f519bd8d7d.ctex"]
+source_file="res://scenes/fighters/abuela/animations/walk/1.png"
+dest_files=["res://.godot/imported/1.png-9ba31c27388e0bc286635b3dff2fbaf7.ctex"]
 
 [params]
 
