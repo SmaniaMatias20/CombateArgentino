@@ -11,9 +11,13 @@ config_version=5
 [application]
 
 config/name="CombateArgentino"
-run/main_scene="uid://c4fdbbh5j72yh"
+run/main_scene="res://scenes/select/select_screen.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 config/icon="res://icon.svg"
+
+[autoload]
+
+Partida="*res://autoload/partida.gd"
 
 [physics]
 
@@ -22,5 +26,6 @@ config/icon="res://icon.svg"
 [rendering]
 
 rendering_device/driver.windows="d3d12"
+textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"

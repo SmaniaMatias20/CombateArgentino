@@ -1,88 +1,121 @@
 [gd_scene format=3 uid="uid://dfgntkpa8bahr"]
 
-[ext_resource type="Script" uid="uid://drvyukew0lqqd" path="res://scenes/fighters/abuela/abuela.gd" id="1_8w1w6"]
-[ext_resource type="Texture2D" uid="uid://uthc4hwwpwd0" path="res://scenes/fighters/abuela/animations/attack/1.png" id="2_550g6"]
-[ext_resource type="Texture2D" uid="uid://cs43hiyo1lc6e" path="res://scenes/fighters/abuela/animations/walk/6.png" id="2_uxsr2"]
-[ext_resource type="Texture2D" uid="uid://bq85h8ep3mkar" path="res://scenes/fighters/abuela/animations/walk/1.png" id="3_550g6"]
-[ext_resource type="Texture2D" uid="uid://r7l7nt86au3e" path="res://scenes/fighters/abuela/animations/crouch/1.png" id="3_c0byc"]
-[ext_resource type="Texture2D" uid="uid://cyp0kity0ctvp" path="res://scenes/fighters/abuela/animations/walk/2.png" id="4_c0byc"]
-[ext_resource type="Texture2D" uid="uid://c07vgukurtttx" path="res://scenes/fighters/abuela/animations/walk/3.png" id="5_vugkc"]
-[ext_resource type="Texture2D" uid="uid://bhaekolit53b5" path="res://scenes/fighters/abuela/animations/walk/4.png" id="6_vv17j"]
-[ext_resource type="Texture2D" uid="uid://c4eaof42v4o62" path="res://scenes/fighters/abuela/animations/walk/5.png" id="7_h044x"]
+[ext_resource type="Script" uid="uid://oblh4hmuf6vy" path="res://scenes/fighters/base/base_fighter.gd" id="1_base"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/abuela/idle/1.png" id="2_idle1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/abuela/idle/2.png" id="3_idle2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/abuela/walk/1.png" id="4_walk1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/abuela/walk/2.png" id="5_walk2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/abuela/walk/3.png" id="6_walk3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/abuela/walk/4.png" id="7_walk4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/abuela/crouch/1.png" id="8_crouch1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/abuela/jump/1.png" id="9_jump1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/abuela/attack/1.png" id="10_attack1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/abuela/attack/2.png" id="11_attack2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/abuela/attack/3.png" id="12_attack3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/abuela/special/1.png" id="13_special1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/abuela/special/2.png" id="14_special2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/abuela/special/3.png" id="15_special3"]
 
-[sub_resource type="SpriteFrames" id="SpriteFrames_7qerv"]
+[sub_resource type="SpriteFrames" id="SpriteFrames_1"]
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("2_550g6")
+"texture": ExtResource("2_idle1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_idle2")
 }],
-"loop": false,
-"name": &"attack",
-"speed": 5.0
+"loop": true,
+"name": &"idle",
+"speed": 3.0
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("3_c0byc")
+"texture": ExtResource("4_walk1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_walk2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_walk3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_walk4")
 }],
-"loop": false,
+"loop": true,
+"name": &"walk",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("8_crouch1")
+}],
+"loop": true,
 "name": &"crouch",
 "speed": 5.0
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("2_uxsr2")
+"texture": ExtResource("9_jump1")
 }],
 "loop": true,
-"name": &"idle",
+"name": &"jump",
 "speed": 5.0
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("3_550g6")
+"texture": ExtResource("10_attack1")
 }, {
 "duration": 1.0,
-"texture": ExtResource("4_c0byc")
+"texture": ExtResource("11_attack2")
 }, {
 "duration": 1.0,
-"texture": ExtResource("5_vugkc")
-}, {
-"duration": 1.0,
-"texture": ExtResource("6_vv17j")
-}, {
-"duration": 1.0,
-"texture": ExtResource("7_h044x")
-}, {
-"duration": 1.0,
-"texture": ExtResource("2_uxsr2")
+"texture": ExtResource("12_attack3")
 }],
-"loop": true,
-"name": &"walk",
-"speed": 5.0
+"loop": false,
+"name": &"attack",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("13_special1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("14_special2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("15_special3")
+}],
+"loop": false,
+"name": &"special",
+"speed": 8.0
 }]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_at8au"]
-size = Vector2(134, 186)
+[sub_resource type="RectangleShape2D" id="Shape_standard"]
+size = Vector2(56, 216)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_c0byc"]
-size = Vector2(120, 137)
+[sub_resource type="RectangleShape2D" id="Shape_crouch"]
+size = Vector2(72, 152)
 
-[node name="abuela" type="CharacterBody2D" unique_id=334716780]
-position = Vector2(14, -1)
-script = ExtResource("1_8w1w6")
+[node name="abuela" type="CharacterBody2D"]
+script = ExtResource("1_base")
+fighter_name = "La Abuela"
+speed = 180
+jump_force = -420
+max_health = 120
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1023528437]
-position = Vector2(-1.0000019, -2)
-scale = Vector2(0.54545456, 0.49595687)
-sprite_frames = SubResource("SpriteFrames_7qerv")
-animation = &"attack"
-offset = Vector2(200, 0)
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+texture_filter = 2
+scale = Vector2(1.55, 1.55)
+sprite_frames = SubResource("SpriteFrames_1")
+animation = &"idle"
+offset = Vector2(0, -69)
 
-[node name="collision_standard" type="CollisionShape2D" parent="." unique_id=628533216]
-position = Vector2(-1, -4)
-shape = SubResource("RectangleShape2D_at8au")
+[node name="collision_standard" type="CollisionShape2D" parent="."]
+position = Vector2(0, -108)
+shape = SubResource("Shape_standard")
+
+[node name="collision_crouch" type="CollisionShape2D" parent="."]
+position = Vector2(0, -76)
+shape = SubResource("Shape_crouch")
 disabled = true
-one_way_collision = true
-
-[node name="collision_crouch" type="CollisionShape2D" parent="." unique_id=776984694]
-position = Vector2(1, 0.5)
-shape = SubResource("RectangleShape2D_c0byc")

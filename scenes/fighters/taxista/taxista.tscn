@@ -1,77 +1,121 @@
 [gd_scene format=3 uid="uid://bkvwb7tj7nyn5"]
 
-[ext_resource type="Texture2D" uid="uid://bv2f17ollxk1j" path="res://scenes/fighters/taxista/animations/walk/1.png" id="1_1jeht"]
-[ext_resource type="Texture2D" uid="uid://cmwks16x6mi45" path="res://scenes/fighters/taxista/animations/idle/1.png" id="1_axvxo"]
-[ext_resource type="Texture2D" uid="uid://cdw8x7nj40doy" path="res://scenes/fighters/taxista/animations/attack/2.png" id="1_s7fg4"]
-[ext_resource type="Texture2D" uid="uid://cp5cydy4pkgwc" path="res://scenes/fighters/taxista/animations/walk/2.png" id="2_axvxo"]
-[ext_resource type="Texture2D" uid="uid://bu22pocwc6dx1" path="res://scenes/fighters/taxista/animations/attack/1.png" id="2_vhog8"]
-[ext_resource type="Texture2D" uid="uid://qna8j3jfqo6w" path="res://scenes/fighters/taxista/animations/walk/3.png" id="3_kta1p"]
-[ext_resource type="Texture2D" uid="uid://b70m3kwbycw1t" path="res://scenes/fighters/taxista/animations/walk/4.png" id="4_s7fg4"]
-[ext_resource type="Texture2D" uid="uid://dwiubq41sd3kd" path="res://scenes/fighters/taxista/animations/walk/5.png" id="5_vhog8"]
-[ext_resource type="Texture2D" uid="uid://dc26dlxleh4yi" path="res://scenes/fighters/taxista/animations/walk/6.png" id="6_uoej2"]
+[ext_resource type="Script" uid="uid://oblh4hmuf6vy" path="res://scenes/fighters/base/base_fighter.gd" id="1_base"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/taxista/idle/1.png" id="2_idle1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/taxista/idle/2.png" id="3_idle2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/taxista/walk/1.png" id="4_walk1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/taxista/walk/2.png" id="5_walk2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/taxista/walk/3.png" id="6_walk3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/taxista/walk/4.png" id="7_walk4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/taxista/crouch/1.png" id="8_crouch1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/taxista/jump/1.png" id="9_jump1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/taxista/attack/1.png" id="10_attack1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/taxista/attack/2.png" id="11_attack2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/taxista/attack/3.png" id="12_attack3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/taxista/special/1.png" id="13_special1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/taxista/special/2.png" id="14_special2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/taxista/special/3.png" id="15_special3"]
 
-[sub_resource type="SpriteFrames" id="SpriteFrames_kta1p"]
+[sub_resource type="SpriteFrames" id="SpriteFrames_1"]
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_s7fg4")
+"texture": ExtResource("2_idle1")
 }, {
 "duration": 1.0,
-"texture": ExtResource("2_vhog8")
+"texture": ExtResource("3_idle2")
 }],
-"loop": false,
-"name": &"attack",
-"speed": 5.0
+"loop": true,
+"name": &"idle",
+"speed": 3.0
 }, {
-"frames": [],
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_walk1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_walk2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_walk3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_walk4")
+}],
+"loop": true,
+"name": &"walk",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("8_crouch1")
+}],
 "loop": true,
 "name": &"crouch",
 "speed": 5.0
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_axvxo")
+"texture": ExtResource("9_jump1")
 }],
 "loop": true,
-"name": &"idle",
+"name": &"jump",
 "speed": 5.0
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_1jeht")
+"texture": ExtResource("10_attack1")
 }, {
 "duration": 1.0,
-"texture": ExtResource("2_axvxo")
+"texture": ExtResource("11_attack2")
 }, {
 "duration": 1.0,
-"texture": ExtResource("3_kta1p")
-}, {
-"duration": 1.0,
-"texture": ExtResource("4_s7fg4")
-}, {
-"duration": 1.0,
-"texture": ExtResource("5_vhog8")
-}, {
-"duration": 1.0,
-"texture": ExtResource("6_uoej2")
+"texture": ExtResource("12_attack3")
 }],
-"loop": true,
-"name": &"walk",
-"speed": 5.0
+"loop": false,
+"name": &"attack",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("13_special1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("14_special2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("15_special3")
+}],
+"loop": false,
+"name": &"special",
+"speed": 8.0
 }]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_axvxo"]
-size = Vector2(169, 224)
+[sub_resource type="RectangleShape2D" id="Shape_standard"]
+size = Vector2(56, 216)
 
-[node name="taxista" type="CharacterBody2D" unique_id=761519827]
+[sub_resource type="RectangleShape2D" id="Shape_crouch"]
+size = Vector2(72, 152)
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1120060179]
-position = Vector2(-1, -6)
-scale = Vector2(0.57194245, 0.5192307)
-sprite_frames = SubResource("SpriteFrames_kta1p")
-animation = &"attack"
-offset = Vector2(-200, 0)
+[node name="taxista" type="CharacterBody2D"]
+script = ExtResource("1_base")
+fighter_name = "El Tachero"
+speed = 180
+jump_force = -420
+max_health = 120
 
-[node name="collision_standard" type="CollisionShape2D" parent="." unique_id=1942764683]
-position = Vector2(0.5, -8)
-shape = SubResource("RectangleShape2D_axvxo")
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+texture_filter = 2
+scale = Vector2(1.55, 1.55)
+sprite_frames = SubResource("SpriteFrames_1")
+animation = &"idle"
+offset = Vector2(0, -71)
+
+[node name="collision_standard" type="CollisionShape2D" parent="."]
+position = Vector2(0, -108)
+shape = SubResource("Shape_standard")
+
+[node name="collision_crouch" type="CollisionShape2D" parent="."]
+position = Vector2(0, -76)
+shape = SubResource("Shape_crouch")
+disabled = true

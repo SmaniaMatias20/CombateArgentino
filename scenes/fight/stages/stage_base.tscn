@@ -16,7 +16,7 @@ size = Vector2(16, 673)
 [node name="floor" type="StaticBody2D" parent="." unique_id=296845571]
 
 [node name="floor_collision" type="CollisionShape2D" parent="floor" unique_id=756565165]
-position = Vector2(3, 329)
+position = Vector2(3, 300)
 shape = SubResource("RectangleShape2D_62yrr")
 
 [node name="left_limit" type="StaticBody2D" parent="." unique_id=102746958]

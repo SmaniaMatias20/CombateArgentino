@@ -1,28 +1,12 @@
 [gd_scene format=3 uid="uid://c4fdbbh5j72yh"]
 
 [ext_resource type="Script" uid="uid://bcbovwu5d6iea" path="res://scenes/fight/fight_scene.gd" id="1_2sgx1"]
-[ext_resource type="PackedScene" uid="uid://dfgntkpa8bahr" path="res://scenes/fighters/abuela/abuela.tscn" id="2_2sgx1"]
 [ext_resource type="PackedScene" uid="uid://ds4jn8ipxxwwa" path="res://scenes/fight/stages/stage_base.tscn" id="2_r66f3"]
-[ext_resource type="PackedScene" uid="uid://bkvwb7tj7nyn5" path="res://scenes/fighters/taxista/taxista.tscn" id="4_r66f3"]
-[ext_resource type="Script" uid="uid://bp0ix04qu8n8o" path="res://scenes/fighters/taxista/taxista.gd" id="5_wra2d"]
+[ext_resource type="PackedScene" path="res://scenes/fighters/gaucho/gaucho.tscn" id="3_puma"]
+[ext_resource type="PackedScene" path="res://scenes/fighters/garca/garca.tscn" id="4_r66f3"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_vjilw"]
-size = Vector2(1166, 0)
-
-[node name="figth_scene" type="Node2D" unique_id=878499330]
+[node name="fight_scene" type="Node2D" unique_id=878499330]
 script = ExtResource("1_2sgx1")
 stage_scene = ExtResource("2_r66f3")
-player_scene = ExtResource("2_2sgx1")
-enemy_scene = ExtResource("2_2sgx1")
-
-[node name="StaticBody2D" type="StaticBody2D" parent="." unique_id=1043168756]
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=1708967932]
-position = Vector2(578, 665)
-shape = SubResource("RectangleShape2D_vjilw")
-
-[node name="abuela" parent="." unique_id=334716780 instance=ExtResource("2_2sgx1")]
-position = Vector2(0, -2)
-
-[node name="taxista" parent="." unique_id=761519827 instance=ExtResource("4_r66f3")]
-script = ExtResource("5_wra2d")
+player_scene = ExtResource("3_puma")
+enemy_scene = ExtResource("4_r66f3")
