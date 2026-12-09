@@ -1,14 +1,27 @@
 extends Node2D
+## La pelea: carga escenario y luchadores, y maneja rounds, reloj, K.O. y el final del combate.
 
 @export var stage_scene: PackedScene
 ## Cada pelea elige uno de estos al azar. Si la lista está vacía, usa todos los de scenes/fight/stages/.
 @export var stage_scenes: Array[PackedScene] = []
 @export var player_scene: PackedScene
 @export var enemy_scene: PackedScene
+@export var rounds_to_win := 2
+@export var round_time := 60
+
+const STAGES_DIR := "res://scenes/fight/stages/"
+const HUD := preload("res://scenes/fight/hud.gd")
+
+enum Estado { PRESENTACION, PELEA, FIN_ROUND, FIN_COMBATE }
 
 var stage
 var player
 var enemy
+var hud
+var estado := Estado.PRESENTACION
+var round_num := 0
+var wins := {p1 = 0, cpu = 0}
+var time_left := 0.0
 
 func _ready():
 	# Lo elegido en la pantalla de selección pisa lo que esté puesto en el Inspector.
@@ -20,15 +33,119 @@ func _ready():
 			stage_scenes = [stage_scene]
 	load_stage()
 	spawn_fighters()
+	if player == null or enemy == null:
+		return
+
+	hud = HUD.new()
+	add_child(hud)
+	hud.set_fighter("p1", player)
+	hud.set_fighter("cpu", enemy)
+	player.health_changed.connect(func(c, m): hud.set_health("p1", c, m))
+	enemy.health_changed.connect(func(c, m): hud.set_health("cpu", c, m))
+	player.knocked_out.connect(on_ko)
+	enemy.knocked_out.connect(on_ko)
+	start_round()
 
 func _process(delta):
-	if player != null and enemy != null:
-		player.update_facing(enemy.global_position)
-		enemy.update_facing(player.global_position)
+	if player == null or enemy == null:
+		return
+	player.update_facing(enemy.global_position)
+	enemy.update_facing(player.global_position)
+
+	if estado == Estado.PELEA:
+		time_left -= delta
+		hud.set_time(maxi(0, ceili(time_left)))
+		if time_left <= 0:
+			end_round(true)
 
 func _unhandled_input(event):
 	if event.is_action_pressed("ui_cancel"):
 		get_tree().change_scene_to_file(Partida.SELECT_SCENE)
+	elif estado == Estado.FIN_COMBATE and event.is_action_pressed("ui_accept"):
+		get_tree().reload_current_scene()   # revancha
+
+# ---------- rounds ----------
+
+func start_round():
+	round_num += 1
+	estado = Estado.PRESENTACION
+	set_fighters_active(false)
+	player.reset(stage.get_node("player_spawn").global_position)
+	enemy.reset(stage.get_node("enemy_spawn").global_position)
+	hud.set_health("p1", player.current_health, player.max_health, true)
+	hud.set_health("cpu", enemy.current_health, enemy.max_health, true)
+	time_left = round_time
+	hud.set_time(round_time)
+
+	var final: bool = wins.p1 == rounds_to_win - 1 and wins.cpu == rounds_to_win - 1
+	hud.show_banner("ROUND FINAL" if final else "ROUND %d" % round_num)
+	await wait(1.4)
+	hud.show_banner("¡PELEEN!", "", Color("f2c418"))
+	estado = Estado.PELEA
+	set_fighters_active(true)
+	await wait(0.7)
+	if estado == Estado.PELEA:
+		hud.hide_banner()
+
+func on_ko():
+	if estado == Estado.PELEA:
+		end_round(false)
+
+func end_round(time_over: bool):
+	estado = Estado.FIN_ROUND
+	set_fighters_active(false)
+
+	var p1_pct: float = player.current_health / float(player.max_health)
+	var cpu_pct: float = enemy.current_health / float(enemy.max_health)
+	var winner := ""
+	if p1_pct > cpu_pct:
+		winner = "p1"
+	elif cpu_pct > p1_pct:
+		winner = "cpu"
+
+	if time_over:
+		hud.show_banner("¡TIEMPO!")
+	elif player.is_ko and enemy.is_ko:
+		hud.show_banner("DOBLE K.O.", "", Color("ff5a4a"))
+	else:
+		hud.show_banner("K.O.", "", Color("ff5a4a"))
+		Engine.time_scale = 0.35        # cámara lenta en el golpe final
+		await wait(0.5)
+		Engine.time_scale = 1.0
+
+	await wait(1.2)
+	if winner == "":
+		hud.show_banner("EMPATE")
+	else:
+		wins[winner] += 1
+		hud.set_wins(winner, wins[winner])
+		var f = player if winner == "p1" else enemy
+		f.celebrate()
+		hud.show_banner("GANA %s" % f.fighter_name.to_upper())
+	await wait(2.0)
+
+	if wins.p1 >= rounds_to_win or wins.cpu >= rounds_to_win:
+		end_match()
+	else:
+		start_round()
+
+func end_match():
+	estado = Estado.FIN_COMBATE
+	var gano_jugador: bool = wins.p1 >= rounds_to_win
+	var f = player if gano_jugador else enemy
+	hud.show_banner("¡GANASTE!" if gano_jugador else "PERDISTE",
+		"%s gana el combate   ·   ENTER revancha   ·   ESC elegir otros" % f.fighter_name,
+		Color("f2c418") if gano_jugador else Color("ff5a4a"))
+
+func set_fighters_active(active: bool):
+	player.can_act = active
+	enemy.can_act = active
+
+## Espera en segundos reales (no la afecta la cámara lenta).
+func wait(seconds: float):
+	await get_tree().create_timer(seconds, true, false, true).timeout
+
+# ---------- armado ----------
 
 func load_stage():
 	var scene := stage_scene
@@ -47,38 +164,28 @@ func spawn_fighters():
 	if stage == null:
 		push_error("❌ Stage no cargado")
 		return
-
-	if player_scene == null:
-		push_error("❌ No asignaste player_scene")
+	if player_scene == null or enemy_scene == null:
+		push_error("❌ Falta player_scene o enemy_scene")
 		return
 
-	if enemy_scene == null:
-		push_error("❌ No asignaste enemy_scene")
-		return
-
-	# 🔥 usar get_node_or_null para evitar crash
 	var player_spawn = stage.get_node_or_null("player_spawn")
 	var enemy_spawn = stage.get_node_or_null("enemy_spawn")
-
-	if player_spawn == null:
-		push_error("❌ Falta player_spawn en stage_base")
-		return
-
-	if enemy_spawn == null:
-		push_error("❌ Falta enemy_spawn en stage_base")
+	if player_spawn == null or enemy_spawn == null:
+		push_error("❌ Falta player_spawn o enemy_spawn en el escenario")
 		return
 
 	player = player_scene.instantiate()
 	enemy = enemy_scene.instantiate()
+	player.is_player = true
 	enemy.is_player = false
+	player.opponent = enemy
+	enemy.opponent = player
 
 	player.global_position = player_spawn.global_position
 	enemy.global_position = enemy_spawn.global_position
 
 	add_child(player)
 	add_child(enemy)
-
-const STAGES_DIR := "res://scenes/fight/stages/"
 
 # Todos los escenarios de la carpeta (menos la base).
 func all_stages() -> Array[PackedScene]:

@@ -106,10 +106,10 @@ max_health = 110
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
 texture_filter = 2
-scale = Vector2(1.6, 1.6)
+scale = Vector2(1.49, 1.49)
 sprite_frames = SubResource("SpriteFrames_1")
 animation = &"idle"
-offset = Vector2(0, -79)
+offset = Vector2(0, -88)
 
 [node name="collision_standard" type="CollisionShape2D" parent="."]
 position = Vector2(0, -108)

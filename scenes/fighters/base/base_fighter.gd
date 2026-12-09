@@ -1,16 +1,38 @@
 extends CharacterBody2D
+## Luchador genérico: movimiento, golpes, daño, defensa, K.O. y una IA simple para el rival.
+
+signal health_changed(current: int, maximum: int)
+signal knocked_out
 
 @export var fighter_name: String = "Base"
 @export var speed: int = 250
 @export var jump_force: int = -500
 @export var max_health: int = 100
-## Si es false, el luchador no lee el teclado (por ahora el rival se queda quieto).
+## true: lo maneja el teclado. false: lo maneja la IA.
 @export var is_player: bool = true
+
+@export_group("Golpes")
+@export var attack_damage: int = 8
+@export var attack_reach: float = 125.0
+@export var special_damage: int = 15
+@export var special_reach: float = 165.0
+
+const HITSTUN := 0.35          # segundos sin poder actuar después de recibir un golpe
+const KNOCKBACK := 320.0
+const BLOCK_FACTOR := 0.2      # daño que pasa cuando te cubrís
 
 var current_health: int = 100
 var gravity_force: float = 980.0
 var is_attacking: bool = false
 var is_crouching: bool = false
+var is_ko: bool = false
+## La pelea lo apaga durante la presentación y entre rounds.
+var can_act: bool = false
+var opponent: CharacterBody2D
+
+var stun := 0.0
+var hit_done := false          # el golpe actual ya conectó
+var holding_back := false
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var collision_standard: CollisionShape2D = get_node_or_null("collision_standard")
@@ -19,32 +41,38 @@ var is_crouching: bool = false
 func _ready():
 	current_health = max_health
 	set_collision_standing()
+	sprite.frame_changed.connect(_on_frame_changed)
+	sprite.animation_finished.connect(_on_animation_finished)
 
 func _physics_process(delta):
 	if not is_on_floor():
 		velocity.y += gravity_force * delta
 
-	var direction := 0.0
-	var want_attack := false
-	var want_special := false
-	var want_crouch := false
-	var want_jump := false
-	if is_player:
-		direction = Input.get_axis("ui_left", "ui_right")
-		want_attack = Input.is_key_pressed(KEY_J)
-		want_special = Input.is_key_pressed(KEY_K)
-		want_crouch = Input.is_key_pressed(KEY_SHIFT)
-		want_jump = Input.is_action_just_pressed("ui_accept")
+	if is_ko:
+		velocity.x = move_toward(velocity.x, 0, 900 * delta)
+		move_and_slide()
+		return
+
+	# Aturdido: se lo lleva el empujón y no puede hacer nada
+	if stun > 0:
+		stun -= delta
+		velocity.x = move_toward(velocity.x, 0, 1400 * delta)
+		move_and_slide()
+		return
+
+	var input := read_input(delta) if can_act else {}
+	var direction: float = input.get("direction", 0.0)
+	holding_back = direction != 0 and opponent != null and sign(direction) != sign(opponent.global_position.x - global_position.x)
 
 	# Ataque
-	if want_attack and not is_attacking and not is_crouching:
+	if input.get("attack", false) and not is_attacking and not is_crouching:
 		attack()
-	elif want_special and not is_attacking and not is_crouching and is_on_floor():
+	elif input.get("special", false) and not is_attacking and not is_crouching and is_on_floor():
 		attack("special")
 
 	# Agacharse
 	var was_crouching := is_crouching
-	is_crouching = want_crouch and not is_attacking and is_on_floor()
+	is_crouching = input.get("crouch", false) and not is_attacking and is_on_floor()
 	if is_crouching != was_crouching:
 		if is_crouching:
 			set_collision_crouch()
@@ -57,37 +85,185 @@ func _physics_process(delta):
 	elif not is_attacking:
 		velocity.x = direction * speed
 
-		# Salto
-		if want_jump and is_on_floor():
+		if input.get("jump", false) and is_on_floor():
 			velocity.y = jump_force
 
-		# Animaciones
 		if not is_on_floor():
 			sprite.play("jump")
 		elif direction != 0:
 			sprite.play("walk")
 		else:
 			sprite.play("idle")
-	else:
+	elif is_on_floor():
 		velocity.x = 0
 
 	move_and_slide()
+
+# ---------- entrada ----------
+
+func read_input(delta: float) -> Dictionary:
+	if not is_player:
+		return ai_input(delta)
+	return {
+		direction = Input.get_axis("ui_left", "ui_right"),
+		attack = Input.is_key_pressed(KEY_J),
+		special = Input.is_key_pressed(KEY_K),
+		crouch = Input.is_key_pressed(KEY_SHIFT),
+		jump = Input.is_action_just_pressed("ui_accept"),
+	}
+
+# IA: se acerca, pega cuando está a tiro y a veces se cubre si le van a pegar.
+var ai_wait := 0.5
+var ai_action := ""
+var ai_action_time := 0.0
+
+func ai_input(delta: float) -> Dictionary:
+	if opponent == null:
+		return {}
+	var dx := opponent.global_position.x - global_position.x
+	var dist := absf(dx)
+	var toward := signf(dx)
+	ai_wait -= delta
+
+	if ai_action_time > 0:
+		ai_action_time -= delta
+		match ai_action:
+			"guard": return {crouch = true}
+			"retreat": return {direction = -toward}
+
+	# si le están por pegar, a veces se cubre
+	if opponent.is_attacking and dist < 190 and ai_action == "" and randf() < 0.04:
+		return start_ai("guard", 0.45)
+
+	if dist > attack_reach - 15:
+		if ai_wait <= 0 and randf() < 0.01:
+			ai_wait = 0.6
+			return {direction = toward, jump = true}
+		if ai_wait <= 0 and dist < special_reach - 10 and randf() < 0.02:
+			ai_wait = randf_range(0.8, 1.4)
+			return {special = true}
+		return {direction = toward}
+
+	if ai_wait > 0:
+		return {}
+	ai_wait = randf_range(0.45, 1.0)
+	var r := randf()
+	if r < 0.6:
+		return {attack = true}
+	elif r < 0.75:
+		return {special = true}
+	elif r < 0.9:
+		return start_ai("guard", 0.5)
+	return start_ai("retreat", 0.35)
+
+func start_ai(action: String, time: float) -> Dictionary:
+	ai_action = action
+	ai_action_time = time
+	return {}
+
+func _process(_delta):
+	if ai_action_time <= 0:
+		ai_action = ""
+
+# ---------- golpes ----------
 
 func attack(anim := "attack"):
 	if not sprite.sprite_frames.has_animation(anim):
 		anim = "attack"
 	is_attacking = true
+	hit_done = false
 	velocity.x = 0
 	sprite.play(anim)
 
-	await sprite.animation_finished
+# El golpe conecta en el segundo cuadro de la animación (el del brazo estirado).
+func _on_frame_changed():
+	if not is_attacking or hit_done or sprite.frame != 1:
+		return
+	if sprite.animation != "attack" and sprite.animation != "special":
+		return
+	hit_done = true
+	var special := sprite.animation == "special"
+	var reach := special_reach if special else attack_reach
+	if opponent == null or opponent.is_ko or not can_act:
+		return
+	var dx := opponent.global_position.x - global_position.x
+	var facing := -1.0 if sprite.flip_h else 1.0
+	if signf(dx) != facing and absf(dx) > 20:
+		return   # está atrás
+	if absf(dx) > reach or absf(opponent.global_position.y - global_position.y) > 150:
+		return
+	opponent.take_hit(special_damage if special else attack_damage, facing)
+
+func _on_animation_finished():
+	if sprite.animation == "attack" or sprite.animation == "special":
+		is_attacking = false
+
+func is_blocking() -> bool:
+	return can_act and is_on_floor() and not is_attacking and (is_crouching or holding_back)
+
+func take_hit(damage: int, from_dir: float):
+	if is_ko:
+		return
+	var blocked := is_blocking()
+	if blocked:
+		damage = maxi(1, roundi(damage * BLOCK_FACTOR))
+	current_health = maxi(0, current_health - damage)
+	health_changed.emit(current_health, max_health)
 
 	is_attacking = false
+	velocity.x = from_dir * KNOCKBACK * (0.4 if blocked else 1.0)
+	flash(Color(0.6, 0.8, 1) if blocked else Color(1, 0.35, 0.35))
+
+	if current_health == 0:
+		knock_out(from_dir)
+	elif not blocked:
+		stun = HITSTUN
+		if is_crouching:
+			is_crouching = false
+			set_collision_standing()
+		sprite.play("idle")
+		sprite.pause()
+
+func flash(color: Color):
+	sprite.modulate = color
+	create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.25)
+
+func knock_out(from_dir: float):
+	is_ko = true
+	is_attacking = false
+	velocity = Vector2(from_dir * 260, -260)
+	sprite.play("idle")
+	sprite.pause()
+	# cae de espaldas, hacia el lado del empujón
+	create_tween().tween_property(sprite, "rotation", from_dir * PI / 2, 0.45) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	knocked_out.emit()
+
+## Deja al luchador como nuevo para el próximo round.
+func reset(pos: Vector2):
+	global_position = pos
+	velocity = Vector2.ZERO
+	current_health = max_health
+	is_ko = false
+	is_attacking = false
+	is_crouching = false
+	stun = 0
+	ai_action_time = 0
+	ai_wait = 0.8
+	sprite.rotation = 0
+	sprite.modulate = Color.WHITE
+	sprite.play("idle")
+	set_collision_standing()
+	health_changed.emit(current_health, max_health)
+
+func celebrate():
+	can_act = false
+	if sprite.sprite_frames.has_animation("special"):
+		sprite.play("special")
 
 func update_facing(enemy_position):
-	if is_attacking or is_crouching:
+	if is_attacking or is_crouching or is_ko or stun > 0:
 		return
-
 	sprite.flip_h = enemy_position.x < global_position.x
 
 # Cambia entre la colisión de parado y la de agachado (si el luchador las tiene).

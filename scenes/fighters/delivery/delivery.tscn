@@ -106,7 +106,7 @@ max_health = 90
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
 texture_filter = 2
-scale = Vector2(1.6, 1.6)
+scale = Vector2(1.49, 1.49)
 sprite_frames = SubResource("SpriteFrames_1")
 animation = &"idle"
 offset = Vector2(0, -71)

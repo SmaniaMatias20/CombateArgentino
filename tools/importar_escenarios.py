@@ -38,7 +38,17 @@ ESCENARIOS = [
     ('san_telmo', 'SanTelmo', 'escenarios_collage_3.png', (1, 1)),
     ('dique', 'Dique', 'escenarios_collage_3.png', (0, 2)),
     ('retiro', 'Retiro', 'escenarios_collage_3.png', (1, 2)),
+    ('lugano', 'Lugano', 'escenarios_collage_4.png', (0, 0)),
+    ('mataderos', 'Mataderos', 'escenarios_collage_4.png', (1, 0)),
+    ('palermo', 'Palermo', 'escenarios_collage_4.png', (0, 1)),
+    ('caballito', 'Caballito', 'escenarios_collage_4.png', (1, 1)),
+    ('villa_crespo', 'VillaCrespo', 'escenarios_collage_4.png', (0, 2)),
+    ('recoleta', 'Recoleta', 'escenarios_collage_4.png', (1, 2)),
 ]
+
+# Collages con el nombre del lugar escrito arriba a la izquierda de cada casillero: (ancho, alto) del cartel.
+# Se tapa copiando encima lo que hay justo a la derecha (cielo, árboles).
+CARTELES = {'escenarios_collage_4.png': (245, 72)}
 
 
 def casilleros(img):
@@ -75,6 +85,9 @@ def main():
                 grillas[archivo] = casilleros(img)
             x0, y0, x1, y1 = grillas[archivo][celda]
             img = img.crop((x0 + 2, y0 + 2, x1 - 2, y1 - 2))   # 2 px de margen para no arrastrar la línea blanca
+        if archivo in CARTELES:
+            cw, ch = CARTELES[archivo]
+            img.paste(img.crop((cw, 0, 2 * cw, ch)), (0, 0))
         img.save(os.path.join(OUT, f'{sid}.png'))
         escala = round(max(PANTALLA[0] / img.width, PANTALLA[1] / img.height) + 0.005, 3)
 

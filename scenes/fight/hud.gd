@@ -1,0 +1,204 @@
+extends CanvasLayer
+## Barras de vida, retratos, nombres, reloj, rounds ganados y carteles ("ROUND 1", "K.O.", ...).
+## Los gráficos están en assets/ui/hud/ en tamaño real y se agrandan ESCALA veces (filtro de píxel).
+
+const ESCALA := 3
+const UI := "res://assets/ui/hud/"
+const MARCO := preload(UI + "marco.png")                  # 128x20, relleno adentro desde (4, 4)
+const VIDA := preload(UI + "relleno_vida.png")            # 120x12
+const DANO := preload(UI + "relleno_dano.png")
+const CRITICO := preload(UI + "relleno_critico.png")
+const MARCO_RETRATO := preload(UI + "marco_retrato.png")  # 26x26, cara adentro desde (3, 3)
+const MARCO_RELOJ := preload(UI + "marco_reloj.png")      # 56x44
+const DIGITOS := preload(UI + "digitos_normal_sheet.png")  # 10 dígitos de 18x24
+const DIGITOS_URGENTE := preload(UI + "digitos_urgente_sheet.png")
+
+const TOP := 14.0
+const BAR_W := 120.0 * ESCALA
+const BAR_H := 12.0 * ESCALA
+
+var bars := {}        # lado -> {fill, lag, x, right}
+var names := {}
+var wins := {}        # lado -> Array[Panel]
+var portraits := {}
+var digits: Array[TextureRect] = []
+var banner: Label
+var sub_banner: Label
+
+func _ready():
+	layer = 10
+	make_side("p1", false)
+	make_side("cpu", true)
+	make_clock()
+	banner = make_label(84, Vector2(0, 220), Vector2(1152, 110))
+	sub_banner = make_label(26, Vector2(0, 330), Vector2(1152, 40))
+	banner.visible = false
+	sub_banner.visible = false
+
+func tex_rect(tex: Texture2D, pos: Vector2, flip := false) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = tex
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_SCALE
+	t.size = tex.get_size() * ESCALA
+	t.position = pos
+	t.flip_h = flip
+	return t
+
+func make_side(side: String, right: bool):
+	var retrato_w := 26.0 * ESCALA
+	var marco_w := 128.0 * ESCALA
+	var margin := 12.0
+	var rx := 1152 - margin - retrato_w if right else margin
+	var mx := rx - 6 - marco_w if right else rx + retrato_w + 6
+	var my := TOP + (retrato_w - 20 * ESCALA) / 2
+
+	# retrato
+	add_child(tex_rect(MARCO_RETRATO, Vector2(rx, TOP)))
+	var cara := TextureRect.new()
+	cara.position = Vector2(rx, TOP) + Vector2(3, 3) * ESCALA
+	cara.size = Vector2(20, 20) * ESCALA
+	cara.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	cara.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	cara.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	cara.flip_h = right
+	add_child(cara)
+	portraits[side] = cara
+
+	# barra: marco y, adentro, el daño (que baja despacio) y la vida; cada una recortada por un Control
+	add_child(tex_rect(MARCO, Vector2(mx, my)))
+	var x := mx + 4 * ESCALA
+	var y := my + 4 * ESCALA
+	var lag := clip_bar(DANO, x, y, right)
+	var fill := clip_bar(VIDA, x, y, right)
+	bars[side] = {fill = fill, lag = lag, x = x, right = right}
+
+	var n := make_label(20, Vector2(mx, my + 20 * ESCALA + 2), Vector2(marco_w, 28))
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
+	names[side] = n
+
+	# puntitos de rounds ganados, abajo del retrato
+	var dots: Array[Panel] = []
+	for i in 2:
+		var d := Panel.new()
+		d.size = Vector2(14, 14)
+		d.position = Vector2(rx + retrato_w / 2 - 17 + i * 20, TOP + retrato_w + 6)
+		add_child(d)
+		dots.append(d)
+	wins[side] = dots
+	set_wins(side, 0)
+
+func clip_bar(tex: Texture2D, x: float, y: float, right: bool) -> Control:
+	var clip := Control.new()
+	clip.clip_contents = true
+	clip.position = Vector2(x, y)
+	clip.size = Vector2(BAR_W, BAR_H)
+	var t := tex_rect(tex, Vector2.ZERO, right)
+	t.name = "tex"
+	clip.add_child(t)
+	add_child(clip)
+	return clip
+
+func make_clock():
+	var size := MARCO_RELOJ.get_size() * ESCALA * 0.75
+	var pos := Vector2((1152 - size.x) / 2, TOP - 4)
+	var marco := tex_rect(MARCO_RELOJ, pos)
+	marco.size = size
+	add_child(marco)
+	var dw := 18.0 * ESCALA * 0.6
+	var dh := 24.0 * ESCALA * 0.6
+	for i in 2:
+		var d := TextureRect.new()
+		d.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		d.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		d.stretch_mode = TextureRect.STRETCH_SCALE
+		d.size = Vector2(dw, dh)
+		d.position = pos + Vector2(size.x / 2 - dw + i * dw, (size.y - dh) / 2 + 2)
+		add_child(d)
+		digits.append(d)
+
+func make_label(size: int, pos: Vector2, box: Vector2) -> Label:
+	var l := Label.new()
+	l.position = pos
+	l.size = box
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", max(4, size / 6))
+	add_child(l)
+	return l
+
+func set_fighter(side: String, fighter):
+	names[side].text = fighter.fighter_name.to_upper()
+	portraits[side].texture = face(fighter.sprite.sprite_frames.get_frame_texture("idle", 0))
+
+# Recorta la cabeza del primer cuadro de "quieto".
+func face(tex: Texture2D) -> Texture2D:
+	var img := tex.get_image()
+	var used := img.get_used_rect()
+	var lado := int(used.size.y * 0.3)
+	var cabeza := img.get_region(Rect2i(used.position.x, used.position.y, used.size.x, lado)).get_used_rect()
+	var cx := used.position.x + cabeza.position.x + cabeza.size.x / 2
+	var at := AtlasTexture.new()
+	at.atlas = tex
+	at.region = Rect2(cx - lado / 2.0, used.position.y - 2, lado, lado)
+	return at
+
+func set_health(side: String, current: int, maximum: int, instant := false):
+	var b: Dictionary = bars[side]
+	var pct := clampf(current / float(maximum), 0, 1)
+	var fill: Control = b.fill
+	fill.get_node("tex").texture = CRITICO if pct < 0.3 else VIDA
+	place(fill, b, BAR_W * pct)
+	var lag: Control = b.lag
+	if instant:
+		place(lag, b, BAR_W * pct)
+		return
+	var t := create_tween()
+	t.tween_interval(0.3)
+	t.tween_method(func(w): place(lag, b, w), lag.size.x, BAR_W * pct, 0.5)
+
+# La barra del jugador se vacía hacia la izquierda y la del rival hacia la derecha (hacia los bordes).
+func place(clip: Control, b: Dictionary, w: float):
+	clip.size.x = w
+	var tex: Control = clip.get_node("tex")
+	if b.right:
+		clip.position.x = b.x + BAR_W - w
+		tex.position.x = -(BAR_W - w)
+	else:
+		clip.position.x = b.x
+
+func set_wins(side: String, count: int):
+	for i in wins[side].size():
+		var s := StyleBoxFlat.new()
+		s.set_corner_radius_all(7)
+		s.set_border_width_all(2)
+		s.border_color = Color("141622")
+		s.bg_color = Color("f6be00") if i < count else Color(0.15, 0.17, 0.25, 0.9)
+		wins[side][i].add_theme_stylebox_override("panel", s)
+
+func set_time(seconds: int):
+	seconds = clampi(seconds, 0, 99)
+	var sheet := DIGITOS_URGENTE if seconds <= 10 else DIGITOS
+	for i in 2:
+		var n := seconds / 10 if i == 0 else seconds % 10
+		var at := AtlasTexture.new()
+		at.atlas = sheet
+		at.region = Rect2(n * 18, 0, 18, 24)
+		digits[i].texture = at
+
+func show_banner(text: String, sub := "", color := Color.WHITE):
+	banner.text = text
+	banner.modulate = color
+	sub_banner.text = sub
+	banner.visible = true
+	sub_banner.visible = sub != ""
+	banner.pivot_offset = banner.size / 2
+	banner.scale = Vector2(1.6, 1.6)
+	create_tween().tween_property(banner, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK)
+
+func hide_banner():
+	banner.visible = false
+	sub_banner.visible = false

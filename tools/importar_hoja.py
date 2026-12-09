@@ -144,12 +144,16 @@ def _huecos(px, bg, w, h, bloque=16, tol=26):
                     bg[y * w + x] = 1
 
 
-def figuras_sueltas(img, fila, filas, margen_izq, tol=14):
-    """Figuras sueltas sobre un fondo con degradé: el fondo se borra avanzando entre píxeles vecinos parecidos."""
+_LIMPIAS = {}
+
+
+def _sin_fondo(img, margen_izq, tol):
+    """Borra el fondo de la hoja entera (una sola vez por hoja) y devuelve (imagen, manchas)."""
+    clave = (id(img), margen_izq, tol)
+    if clave in _LIMPIAS:
+        return _LIMPIAS[clave]
     W, H = img.size
-    rh = H / filas
-    y0, y1 = int((fila - 1) * rh), int(fila * rh)
-    band = img.crop((margen_izq, y0, W, y1)).convert('RGBA')
+    band = img.crop((margen_izq, 0, W, H)).convert('RGBA')
     w, h = band.size
     px = band.load()
     bg = bytearray(w * h)
@@ -170,10 +174,21 @@ def figuras_sueltas(img, fila, filas, margen_izq, tol=14):
         for x in range(w):
             if bg[y * w + x]:
                 px[x, y] = (0, 0, 0, 0)
+    _LIMPIAS[clave] = (band, _manchas(band))
+    return _LIMPIAS[clave]
+
+
+def figuras_sueltas(img, fila, filas, margen_izq, tol=14):
+    """Figuras sueltas sobre un fondo con degradé: el fondo se borra avanzando entre píxeles vecinos parecidos.
+    Cada figura va a la fila donde cae su centro, así no se cortan los pies que bajan a la fila de abajo."""
+    band, grupos = _sin_fondo(img, margen_izq, tol)
+    px = band.load()
+    rh = img.height / filas
+    y0, y1 = (fila - 1) * rh, fila * rh
+    en_fila = lambda g: y0 <= (min(p[1] for p in g) + max(p[1] for p in g)) / 2 < y1
     # figuras = manchas grandes; las chicas (lazo, chispas) se suman a la figura más cercana si están a su altura
     # (las que no, como los pies de la fila de arriba, se tiran)
-    grupos = _manchas(band)
-    grandes = sorted([g for g in grupos if len(g) > 1500], key=lambda g: min(p[0] for p in g))
+    grandes = sorted([g for g in grupos if len(g) > 1500 and en_fila(g)], key=lambda g: min(p[0] for p in g))
     cajas = [(min(p[0] for p in g), max(p[0] for p in g)) for g in grandes]
     altos = [(min(p[1] for p in g), max(p[1] for p in g)) for g in grandes]
     sueltas = [[] for _ in grandes]

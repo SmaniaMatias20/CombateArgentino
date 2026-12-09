@@ -19,6 +19,8 @@ const STAGE_NAMES := {
 	"gruas": "Las Grúas", "congreso": "Congreso", "chalten": "El Chaltén",
 	"santa_fe": "Av. Santa Fe", "independiente": "Avellaneda", "san_telmo": "San Telmo",
 	"dique": "El Dique", "retiro": "Retiro",
+	"lugano": "Lugano", "mataderos": "Mataderos", "palermo": "Palermo",
+	"caballito": "Caballito", "villa_crespo": "Villa Crespo", "recoleta": "Recoleta",
 }
 
 ## [{id, scene, name, frames}] de todos los luchadores (cada carpeta con <id>/<id>.tscn, menos base).
