@@ -168,19 +168,13 @@ func piso(i: int) -> Panel:
 	cara.texture = portrait(f)
 	cara.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	cara.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	cara.position = Vector2(4, 3)
-	cara.size = Vector2(PISO_H * 1.2, PISO_H - 6)
+	# solo la cara, centrada en el casillero (el nombre no entra)
+	cara.position = Vector2(3, 3)
+	cara.size = Vector2(PISO_W - 6, PISO_H - 6)
 	p.add_child(cara)
-	var texto: String = f.name.to_upper()
-	if jefe:
-		texto = ("CAMPEÓN: " if Partida.torneo != "" else "JEFE: ") + texto
-	var nom := label(texto, 14 if not jefe else 12, Vector2(PISO_H * 1.2 + 8, 0), Vector2(PISO_W - PISO_H * 1.2 - 12, PISO_H))
-	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	nom.clip_text = true
-	p.add_child(nom)
 	if ganado:
 		p.modulate = Color(1, 1, 1, 0.45)
-		var ok := label("✓", 26, Vector2(4, 0), Vector2(PISO_H * 1.2, PISO_H))
+		var ok := label("✓", 26, Vector2.ZERO, Vector2(PISO_W, PISO_H))
 		ok.modulate = Color("6fdc6f")
 		p.add_child(ok)
 	return p
