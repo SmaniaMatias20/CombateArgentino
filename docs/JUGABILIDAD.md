@@ -80,7 +80,7 @@ Se guardan en `user://combate_argentino.cfg` (en Windows: `%APPDATA%\Godot\app_u
 
 - 11 rivales al azar sin repetir (10 pisos y el jefe), cada uno con su escenario. La pantalla de la torre es el Obelisco con un casillero por piso (`assets/ui/torre_obelisco.png`).
 - La dificultad sube de 0,25 (piso 1) a 1,0 (jefe).
-- El último piso es el **jefe final**: un luchador con 50 % más de vida (falta un sprite propio).
+- El último piso es el **jefe final**: un luchador con 50 % más de vida (falta un sprite propio). Siempre se pelea en las **Islas Malvinas** (`ESCENARIO_FINAL` en `autoload/partida.gd`).
 - Si perdés, reintentás el mismo piso.
 - Al ganar se muestra el **final** de tu luchador (`data/finales.json`).
 

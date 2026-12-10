@@ -12,6 +12,8 @@ var modo := Modo.CPU
 var dificultad := 0.4
 
 # ---------- torre ----------
+## Escenario del jefe final de la torre.
+const ESCENARIO_FINAL := "malvinas"
 const PISOS_TORRE := 11   # 10 pisos y el jefe, como los casilleros del Obelisco (assets/ui/torre_obelisco.png)
 ## Índices (en fighters()) del luchador del jugador y de los rivales, de abajo hacia arriba.
 var torre_jugador := -1
@@ -150,11 +152,15 @@ func nueva_torre(jugador: int):
 	otros.shuffle()
 	torre_jugador = jugador
 	torre_rivales = otros.slice(0, mini(PISOS_TORRE, otros.size()))
-	var escs := stages()
+	# escenarios al azar para los pisos; el jefe final siempre pelea en las Islas Malvinas
+	var escs := stages().filter(func(e): return e.id != ESCENARIO_FINAL and not e.get("noche", false))
 	escs.shuffle()
 	torre_escenarios = []
 	for i in torre_rivales.size():
 		torre_escenarios.append(escs[i % escs.size()].scene)
+	var final := "res://scenes/fight/stages/stage_%s.tscn" % ESCENARIO_FINAL
+	if ResourceLoader.exists(final) and not torre_escenarios.is_empty():
+		torre_escenarios[-1] = load(final)
 	torre_piso = 0
 	torre_recien_ganado = false
 
@@ -197,7 +203,7 @@ const STAGE_NAMES := {
 	"obelisco": "Obelisco", "caminito": "Caminito", "casa_rosada": "Casa Rosada",
 	"villa_31": "Villa 31", "bariloche": "Bariloche", "boliche": "El Boliche",
 	"iguazu": "Cataratas del Iguazú", "mar_del_plata": "Mar del Plata", "purmamarca": "Purmamarca",
-	"perito_moreno": "Glaciar Perito Moreno", "chaco": "Resistencia, Chaco", "la_pampa": "Estancia, La Pampa", "formosa": "Costanera, Formosa", "ushuaia": "Ushuaia, Tierra del Fuego",
+	"perito_moreno": "Glaciar Perito Moreno", "chaco": "Resistencia, Chaco", "la_pampa": "Estancia, La Pampa", "formosa": "Costanera, Formosa", "ushuaia": "Ushuaia, Tierra del Fuego", "malvinas": "Islas Malvinas",
 	"retiro": "Terminal de Retiro",
 	"hospital": "Hospital Público",
 	"estacion": "Estación de Servicio",
