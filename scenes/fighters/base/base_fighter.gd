@@ -36,6 +36,8 @@ const KNOCKBACK := 320.0
 const BLOCK_FACTOR := 0.2      # daño que pasa cuando te cubrís
 const BLOCKSTUN := 0.18
 const GOLPES := ["attack", "kick", "special"]
+const LANZABLE := preload("res://scenes/fight/lanzable.gd")
+const LANZAR_ESPERA := 2.2     # segundos entre un lanzamiento y otro
 
 var current_health: int = 100
 var gravity_force: float = 980.0
@@ -49,6 +51,9 @@ var opponent: CharacterBody2D
 var stun := 0.0
 var hit_done := false          # el golpe actual ya conectó
 var holding_back := false
+var lanzando := false          # el golpe actual es tirar el objeto, no un golpe cuerpo a cuerpo
+var lanzar_espera := 0.0
+var lanzable_frames: SpriteFrames
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var collision_standard: CollisionShape2D = get_node_or_null("collision_standard")
@@ -59,10 +64,16 @@ func _ready():
 	set_collision_standing()
 	sprite.frame_changed.connect(_on_frame_changed)
 	sprite.animation_finished.connect(_on_animation_finished)
+	# objeto lanzable propio: assets/lanzables/<carpeta del luchador>.png
+	var id := scene_file_path.get_file().get_basename()
+	var ruta := "res://assets/lanzables/%s.png" % id
+	if ResourceLoader.exists(ruta):
+		lanzable_frames = LANZABLE.armar(load(ruta))
 
 func _physics_process(delta):
 	if not is_on_floor():
 		velocity.y += gravity_force * delta
+	lanzar_espera = maxf(0, lanzar_espera - delta)
 
 	if is_ko:
 		velocity.x = move_toward(velocity.x, 0, 900 * delta)
@@ -87,6 +98,8 @@ func _physics_process(delta):
 		attack("kick")
 	elif input.get("special", false) and not is_attacking and not is_crouching and is_on_floor():
 		attack("special")
+	elif input.get("throw", false) and puede_lanzar():
+		lanzar()
 
 	# Agacharse
 	var was_crouching := is_crouching
@@ -119,10 +132,10 @@ func _physics_process(delta):
 
 # ---------- entrada ----------
 
-# Teclas de cada esquema: izquierda, derecha, saltar, agacharse, golpe, especial, patada.
+# Teclas de cada esquema: izquierda, derecha, saltar, agacharse, golpe, especial, patada, lanzar.
 const TECLAS := {
-	"p1": [KEY_A, KEY_D, KEY_W, KEY_S, KEY_F, KEY_G, KEY_H],
-	"p2": [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_J, KEY_K, KEY_L],
+	"p1": [KEY_A, KEY_D, KEY_W, KEY_S, KEY_F, KEY_G, KEY_H, KEY_R],
+	"p2": [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_J, KEY_K, KEY_L, KEY_I],
 }
 var jump_prev := false
 
@@ -138,6 +151,7 @@ func read_input(delta: float) -> Dictionary:
 			kick = Input.is_key_pressed(KEY_L),
 			special = Input.is_key_pressed(KEY_K),
 			crouch = Input.is_key_pressed(KEY_SHIFT),
+			throw = Input.is_key_pressed(KEY_I),
 		}
 		jump_held = Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_SPACE)
 	else:
@@ -148,9 +162,10 @@ func read_input(delta: float) -> Dictionary:
 			attack = Input.is_key_pressed(k[4]),
 			special = Input.is_key_pressed(k[5]),
 			kick = Input.is_key_pressed(k[6]),
+			throw = Input.is_key_pressed(k[7]),
 		}
 		jump_held = Input.is_key_pressed(k[2])
-	# joystick: cruceta o palanca izquierda, A salta, X golpe, Y especial, B patada
+	# joystick: cruceta o palanca izquierda, A salta, X golpe, Y especial, B patada, RB lanzar
 	if joy >= 0 and joy in Input.get_connected_joypads():
 		var ax := Input.get_joy_axis(joy, JOY_AXIS_LEFT_X)
 		var ay := Input.get_joy_axis(joy, JOY_AXIS_LEFT_Y)
@@ -163,6 +178,7 @@ func read_input(delta: float) -> Dictionary:
 		inp.attack = inp.attack or Input.is_joy_button_pressed(joy, JOY_BUTTON_X)
 		inp.special = inp.special or Input.is_joy_button_pressed(joy, JOY_BUTTON_Y)
 		inp.kick = inp.kick or Input.is_joy_button_pressed(joy, JOY_BUTTON_B)
+		inp.throw = inp.get("throw", false) or Input.is_joy_button_pressed(joy, JOY_BUTTON_RIGHT_SHOULDER)
 		jump_held = jump_held or Input.is_joy_button_pressed(joy, JOY_BUTTON_A)
 	inp.jump = jump_held and not jump_prev   # salta al apretar, no mientras se mantiene
 	jump_prev = jump_held
@@ -191,7 +207,17 @@ func ai_input(delta: float) -> Dictionary:
 	if opponent.is_attacking and dist < 190 and ai_action == "" and randf() < lerpf(0.02, 0.12, dificultad):
 		return start_ai("guard", 0.45)
 
+	# si viene un objeto, a veces lo salta
+	for l in get_tree().get_nodes_in_group("lanzables"):
+		if l.dueno == opponent and not l.roto and signf(global_position.x - l.global_position.x) == l.dir \
+				and absf(l.global_position.x - global_position.x) < 260 and randf() < lerpf(0.03, 0.12, dificultad):
+			return {jump = true}
+
 	if dist > attack_reach - 15:
+		# de lejos, a veces tira su objeto
+		if ai_wait <= 0 and dist > 300 and puede_lanzar() and randf() < lerpf(0.006, 0.02, dificultad):
+			ai_wait = randf_range(0.6, 1.1)
+			return {throw = true}
 		if ai_wait <= 0 and randf() < 0.01:
 			ai_wait = 0.6
 			return {direction = toward, jump = true}
@@ -237,9 +263,33 @@ func attack(anim := "attack"):
 	velocity.x = 0
 	sprite.play(anim)
 
+func puede_lanzar() -> bool:
+	if lanzable_frames == null or lanzar_espera > 0 or is_attacking or is_crouching or not is_on_floor():
+		return false
+	for l in get_tree().get_nodes_in_group("lanzables"):
+		if l.dueno == self:
+			return false    # uno por vez
+	return true
+
+func lanzar():
+	lanzando = true
+	lanzar_espera = LANZAR_ESPERA
+	attack()
+	hit_done = true    # el movimiento del brazo no pega: pega el objeto
+
+func soltar_objeto():
+	lanzando = false
+	var dir := -1.0 if sprite.flip_h else 1.0
+	var obj := LANZABLE.new(lanzable_frames, self, dir)
+	obj.global_position = global_position + Vector2(dir * 70, -135)
+	get_parent().add_child(obj)
+
 # El golpe conecta en el cuadro del brazo (o la pierna) estirado; cada luchador dice cuál es.
 func _on_frame_changed():
 	var anim := String(sprite.animation)
+	if lanzando and anim == "attack" and sprite.frame == attack_hit_frame:
+		soltar_objeto()
+		return
 	if not is_attacking or hit_done or not anim in GOLPES:
 		return
 	if sprite.frame != get(anim + "_hit_frame"):
@@ -261,6 +311,8 @@ func _on_frame_changed():
 
 func _on_animation_finished():
 	if String(sprite.animation) in GOLPES:
+		if lanzando:   # por si la animación no pasó por el cuadro del golpe
+			soltar_objeto()
 		is_attacking = false
 
 func is_blocking() -> bool:
@@ -276,6 +328,7 @@ func take_hit(damage: int, from_dir: float, golpe := "attack"):
 	health_changed.emit(current_health, max_health)
 
 	is_attacking = false
+	lanzando = false
 	velocity.x = from_dir * KNOCKBACK * (0.4 if blocked else 1.0)
 	flash(Color(0.6, 0.8, 1) if blocked else Color(1, 0.35, 0.35))
 	# punto de contacto: a la altura del pecho (o de la cabeza si está agachado), del lado del golpe
@@ -327,6 +380,8 @@ func reset(pos: Vector2):
 	is_attacking = false
 	is_crouching = false
 	stun = 0
+	lanzando = false
+	lanzar_espera = 0
 	ai_action_time = 0
 	ai_wait = 0.8
 	sprite.rotation = 0

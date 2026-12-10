@@ -133,6 +133,8 @@ func on_golpe(punto: Vector2, golpe: String, bloqueado: bool, ko: bool):
 			"special":
 				efecto("anillo_violeta", punto, 1.1)
 				efecto("fuego", punto, 0.9)
+			"throw":
+				efecto("fuego", punto, 0.7)
 			_:
 				efecto("lineas", punto, 0.75)
 				efecto("fuego", punto, 0.4)
@@ -186,6 +188,8 @@ func actualizar_impacto(delta: float):
 # ---------- rounds ----------
 
 func start_round():
+	for l in get_tree().get_nodes_in_group("lanzables"):
+		l.queue_free()
 	round_num += 1
 	estado = Estado.PRESENTACION
 	set_fighters_active(false)

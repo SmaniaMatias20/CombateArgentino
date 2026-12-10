@@ -4,7 +4,7 @@ extends Control
 const OPCIONES := [
 	{texto = "LA TORRE", ayuda = "Subí piso por piso venciendo rivales hasta llegar al jefe final."},
 	{texto = "CONTRA LA PC", ayuda = "Elegí tu luchador, el rival y el escenario. Una pelea suelta."},
-	{texto = "VERSUS", ayuda = "Dos jugadores.  J1: WASD + F G H  ·  J2: flechas + J K L  ·  o dos joysticks."},
+	{texto = "VERSUS", ayuda = "Dos jugadores.  J1: WASD + F G H, R lanza  ·  J2: flechas + J K L, I lanza  ·  o dos joysticks."},
 	{texto = "SALIR", ayuda = ""},
 ]
 const ORO := Color("f2c418")
