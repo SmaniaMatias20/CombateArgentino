@@ -26,6 +26,9 @@ Tactil="*res://autoload/tactil.gd"
 
 [rendering]
 
+gl_compatibility/driver.windows="opengl3_angle"
+gl_compatibility/fallback_to_angle=true
+
 rendering_device/driver.windows="d3d12"
 textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="gl_compatibility"

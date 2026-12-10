@@ -8,4 +8,4 @@
 [node name="background" parent="."]
 texture_filter = 2
 texture = ExtResource("2_fondo")
-scale = Vector2(0.695, 0.695)
+scale = Vector2(0.9678, 0.9678)
