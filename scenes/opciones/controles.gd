@@ -10,22 +10,21 @@ var titulo: Label
 var filas: Array[Label] = []
 var aviso: Label
 
+var botones: Array[Panel] = []
+
 func _ready():
-	var bg := ColorRect.new()
-	bg.color = Color("14161f")
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	var t := label("CONTROLES", 40, Vector2(0, 24), Vector2(1152, 50))
-	t.modulate = ORO
-	add_child(t)
-	titulo = label("", 22, Vector2(0, 84), Vector2(1152, 34))
+	var escs := Partida.stages()
+	Estilo.fondo(self, escs[0].texture if not escs.is_empty() else null, 0.35)
+	Estilo.cinta(self, "⌨  CONTROLES", 40, 380, 28)
+	titulo = Estilo.etiqueta("", 20, Vector2(0, 78), Vector2(1152, 32), Estilo.ORO)
 	add_child(titulo)
 	for i in Partida.ACCIONES.size() + 2:
-		var l := label("", 21, Vector2(0, 132 + i * 40), Vector2(1152, 36))
-		add_child(l)
-		filas.append(l)
-	aviso = label("", 15, Vector2(0, 584), Vector2(1152, 24))
-	aviso.modulate = Color(1, 1, 1, 0.65)
+		var b := Estilo.boton("", "", Vector2(620, 38), 18)
+		b.position = Vector2(266, 116 + i * 43)
+		add_child(b)
+		botones.append(b)
+		filas.append(b.get_node("texto"))
+	aviso = Estilo.etiqueta("", 14, Vector2(0, 612), Vector2(1152, 24), Color(1, 1, 1, 0.65))
 	add_child(aviso)
 	refresh()
 
@@ -58,7 +57,8 @@ func refresh():
 		else:
 			txt = "VOLVER"
 		filas[i].text = txt
-		filas[i].modulate = ORO if i == cursor else Color(1, 1, 1, 0.75)
+		Estilo.marcar(botones[i], i == cursor)
+		botones[i].scale = Vector2.ONE
 	aviso.text = "Apretá la tecla nueva (ESC cancela)" if esperando else "← → esquema    ↑ ↓ elegir    ENTER cambiar    ESC volver    ·    el joystick no se configura"
 
 func _unhandled_input(event: InputEvent):

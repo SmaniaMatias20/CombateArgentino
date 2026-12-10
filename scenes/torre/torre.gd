@@ -17,19 +17,12 @@ var campeon := false
 func _ready():
 	todos = Partida.fighters()
 	campeon = Partida.torre_piso >= Partida.torre_rivales.size()
-	var bg := ColorRect.new()
-	bg.color = Color("14161f")
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	var franja := ColorRect.new()
-	franja.color = Color(0.45, 0.7, 0.95, 0.08)
-	franja.position = Vector2(411, 0)
-	franja.size = Vector2(330, 648)
-	add_child(franja)
-
-	var titulo := label("¡CAMPEÓN DE LA TORRE!" if campeon else "LA TORRE", 34, Vector2(0, 14), Vector2(1152, 44))
-	titulo.modulate = ORO
-	add_child(titulo)
+	var fondo_tex: Texture2D = null
+	for e in Partida.stages():
+		if e.id == "obelisco":
+			fondo_tex = e.texture
+	Estilo.fondo(self, fondo_tex, 0.38)
+	Estilo.cinta(self, "♛  ¡CAMPEÓN DE LA TORRE!" if campeon else "♛  LA TORRE", 36, 460 if campeon else 300, 28)
 	if campeon:
 		var nuevos: Array = Partida.marcar_torre(todos[Partida.torre_jugador].id)
 		if not nuevos.is_empty():
@@ -127,8 +120,8 @@ func piso(i: int) -> Panel:
 	var p := Panel.new()
 	p.position = Vector2(576 - PISO_W / 2, piso_y(i))
 	p.size = Vector2(PISO_W, PISO_H)
-	var borde := ORO if actual else (ROJO if jefe else Color(1, 1, 1, 0.2))
-	var relleno := ROJO.darkened(0.75) if jefe else Color("232736")
+	var borde := ORO if actual else (ROJO if jefe else Estilo.AZUL_BORDE)
+	var relleno := ROJO.darkened(0.6) if jefe else Color(Estilo.AZUL, 0.94)
 	p.add_theme_stylebox_override("panel", box(relleno, borde, 4 if actual else 2))
 	var cara := TextureRect.new()
 	cara.texture = portrait(f)
@@ -176,6 +169,8 @@ func nombre_escenario(scene: PackedScene) -> String:
 
 # Igual que en la selección: el centro del primer cuadro de "quieto".
 func portrait(f: Dictionary) -> Texture2D:
+	if f.get("retrato"):
+		return f.retrato
 	var tex: Texture2D = f.frames.get_frame_texture("idle", 0)
 	var at := AtlasTexture.new()
 	at.atlas = tex
@@ -196,12 +191,7 @@ func label(text: String, size: int, pos: Vector2, box_size: Vector2) -> Label:
 	return l
 
 func box(fill: Color, border: Color, width: int) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = fill
-	s.border_color = border
-	s.set_border_width_all(width)
-	s.set_corner_radius_all(4)
-	return s
+	return Estilo.caja(fill, border, width, 8)
 
 func _unhandled_input(event: InputEvent):
 	if not event.is_pressed() or event.is_echo():

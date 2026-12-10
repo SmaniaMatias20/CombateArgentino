@@ -13,7 +13,7 @@ func texto_controles() -> String:
 		"Combos: si el golpe conecta, seguí con patada y después especial (y la súper si está llena)."])
 
 var opciones: Array = []   # [{texto, accion}]
-var items: Array[Label] = []
+var items: Array[Panel] = []
 var cursor := 0
 var panel_controles: Control
 var caja: Control
@@ -30,19 +30,19 @@ func _ready():
 	add_child(fondo)
 	caja = Control.new()
 	add_child(caja)
-	var titulo := label("PAUSA", 56, Vector2(0, 120), Vector2(1152, 70))
-	titulo.modulate = ORO
-	caja.add_child(titulo)
+	Estilo.cinta(caja, "II  PAUSA", 150, 300, 30)
 
 	opciones = [{texto = "SEGUIR", accion = "seguir"}, {texto = "REINTENTAR", accion = "reintentar"},
 		{texto = "VER CONTROLES", accion = "controles"}]
 	if not Partida.modo in [Partida.Modo.TORRE, Partida.Modo.TUTORIAL]:
 		opciones.append({texto = "ELEGIR OTROS LUCHADORES", accion = "elegir"})
 	opciones.append({texto = "SALIR AL MENÚ", accion = "menu"})
+	var iconos := {seguir = "▶", reintentar = "↻", controles = "⌨", elegir = "☗", menu = "↩"}
 	for i in opciones.size():
-		var l := label(opciones[i].texto, 30, Vector2(0, 230 + i * 52), Vector2(1152, 46))
-		caja.add_child(l)
-		items.append(l)
+		var b := Estilo.boton(opciones[i].texto, iconos[opciones[i].accion], Vector2(400, 46), 21)
+		b.position = Vector2(376, 216 + i * 56)
+		caja.add_child(b)
+		items.append(b)
 
 	panel_controles = Control.new()
 	panel_controles.visible = false
@@ -72,9 +72,7 @@ func label(text: String, size: int, pos: Vector2, box: Vector2) -> Label:
 
 func refresh():
 	for i in items.size():
-		var sel := i == cursor
-		items[i].text = ("▶  %s  ◀" if sel else "%s") % opciones[i].texto
-		items[i].modulate = ORO if sel else Color(1, 1, 1, 0.75)
+		Estilo.marcar(items[i], i == cursor)
 
 func abrir():
 	cursor = 0

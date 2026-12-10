@@ -27,6 +27,7 @@ var wins := {}        # lado -> Array[Panel]
 var portraits := {}
 var digits: Array[TextureRect] = []
 var infinito: Label
+var cinta_banner: Control
 var combos := {}      # lado -> {label, tween}
 var lag_tweens := {}   # lado -> Tween de la franja de daño
 var blink: Tween
@@ -38,8 +39,22 @@ func _ready():
 	make_side("p1", false)
 	make_side("cpu", true)
 	make_clock()
-	banner = make_label(84, Vector2(0, 220), Vector2(1152, 110))
-	sub_banner = make_label(26, Vector2(0, 330), Vector2(1152, 40))
+	# cinta celeste y blanca detrás de los carteles grandes (ROUND 1, K.O....)
+	cinta_banner = Control.new()
+	add_child(cinta_banner)
+	for i in 3:
+		var f := ColorRect.new()
+		f.color = [Color("74acdf"), Color(1, 1, 1, 0.92), Color("74acdf")][i]
+		f.size = Vector2(1400, 30 if i == 1 else 26)
+		f.position = Vector2(-124, 226 + [0, 26, 56][i])
+		cinta_banner.add_child(f)
+	cinta_banner.pivot_offset = Vector2(576, 268)
+	cinta_banner.rotation = deg_to_rad(-3)
+	cinta_banner.visible = false
+	banner = make_label(84, Vector2(0, 214), Vector2(1152, 110))
+	banner.add_theme_constant_override("outline_size", 18)
+	banner.rotation = deg_to_rad(-3)
+	sub_banner = make_label(26, Vector2(0, 336), Vector2(1152, 40))
 	banner.visible = false
 	sub_banner.visible = false
 
@@ -164,7 +179,9 @@ func make_label(size: int, pos: Vector2, box: Vector2) -> Label:
 
 func set_fighter(side: String, fighter):
 	names[side].text = fighter.fighter_name.to_upper()
-	portraits[side].texture = face(fighter.sprite.sprite_frames.get_frame_texture("idle", 0))
+	# retrato dibujado (assets/ui/retratos/<id>.png); si no hay, la cara recortada del sprite
+	var ret := "res://assets/ui/retratos/%s.png" % fighter.scene_file_path.get_file().get_basename()
+	portraits[side].texture = load(ret) if ResourceLoader.exists(ret) else face(fighter.sprite.sprite_frames.get_frame_texture("idle", 0))
 
 # Recorta la cabeza del primer cuadro de "quieto".
 func face(tex: Texture2D) -> Texture2D:
@@ -332,7 +349,11 @@ func set_time(seconds: int):
 
 func show_banner(text: String, sub := "", color := Color.WHITE):
 	banner.text = text
-	banner.modulate = color
+	banner.modulate = Color.WHITE
+	banner.add_theme_color_override("font_color", Color("f5c518") if color == Color.WHITE else color)
+	cinta_banner.visible = true
+	cinta_banner.scale = Vector2(0.2, 1)
+	create_tween().tween_property(cinta_banner, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_CUBIC)
 	sub_banner.text = sub
 	banner.visible = true
 	sub_banner.visible = sub != ""
@@ -341,5 +362,6 @@ func show_banner(text: String, sub := "", color := Color.WHITE):
 	create_tween().tween_property(banner, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK)
 
 func hide_banner():
+	cinta_banner.visible = false
 	banner.visible = false
 	sub_banner.visible = false

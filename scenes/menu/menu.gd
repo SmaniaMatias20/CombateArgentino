@@ -1,89 +1,68 @@
 extends Control
-## Menú principal: elegir modo de juego. Flechas para moverse, ENTER / J para elegir.
+## Menú principal: logo, luchadores en fila y la columna de botones a la derecha.
+## ↑ ↓ moverse, ENTER / J elegir.
 
 const OPCIONES := [
-	{texto = "LA TORRE", ayuda = "Subí piso por piso venciendo rivales hasta llegar al jefe final."},
-	{texto = "CONTRA LA PC", ayuda = "Elegí tu luchador, el rival y el escenario. Una pelea suelta."},
-	{texto = "VERSUS", ayuda = "Dos jugadores en el mismo teclado o con dos joysticks. Las teclas se cambian en Opciones."},
-	{texto = "PRÁCTICA", ayuda = "Probá golpes y combos: vida infinita y súper siempre llena."},
-	{texto = "TUTORIAL", ayuda = "Aprendé a pelear paso a paso: moverse, cubrirse, combos, lanzar y súper."},
-	{texto = "OPCIONES", ayuda = "Dificultad, tiempo por round, rounds y pantalla completa."},
-	{texto = "SALIR", ayuda = ""},
+	{texto = "LA TORRE", icono = "♛", ayuda = "Subí piso por piso venciendo rivales hasta llegar al jefe final."},
+	{texto = "CONTRA LA PC", icono = "☗", ayuda = "Elegí tu luchador, el rival y el escenario. Una pelea suelta."},
+	{texto = "VERSUS", icono = "⚔", ayuda = "Dos jugadores en el mismo teclado o con dos joysticks."},
+	{texto = "PRÁCTICA", icono = "◎", ayuda = "Probá golpes y combos: vida infinita y súper siempre llena."},
+	{texto = "TUTORIAL", icono = "✎", ayuda = "Aprendé a pelear paso a paso: moverse, cubrirse, combos, lanzar y súper."},
+	{texto = "OPCIONES", icono = "⚙", ayuda = "Dificultad, tiempo, rounds, pantalla completa, botones táctiles y teclas."},
+	{texto = "SALIR", icono = "↩", ayuda = ""},
 ]
-const ORO := Color("f2c418")
-const CELESTE := Color("74acdf")
+const BOTON := Vector2(290, 44)
 
 var cursor := 0
-var items: Array[Label] = []
+var items: Array[Panel] = []
 var ayuda: Label
-var fondo: TextureRect
 
 func _ready():
-	var bg := ColorRect.new()
-	bg.color = Color("14161f")
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	# un escenario al azar de fondo, oscurecido, que se desliza despacio
 	var escs := Partida.stages()
-	if not escs.is_empty():
-		fondo = TextureRect.new()
-		fondo.texture = escs.pick_random().texture
-		fondo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		fondo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		fondo.size = Vector2(1400, 648)
-		fondo.modulate = Color(0.35, 0.35, 0.45)
-		add_child(fondo)
-		var t := create_tween().set_loops()
-		t.tween_property(fondo, "position:x", -248.0, 20.0).set_trans(Tween.TRANS_SINE)
-		t.tween_property(fondo, "position:x", 0.0, 20.0).set_trans(Tween.TRANS_SINE)
-	# franjas celeste y blanca detrás del título
-	for i in 3:
-		var f := ColorRect.new()
-		f.color = [CELESTE, Color.WHITE, CELESTE][i]
-		f.color.a = 0.85
-		f.position = Vector2(0, 70 + i * 40)
-		f.size = Vector2(1152, 40)
-		add_child(f)
-	var titulo := label("COMBATE ARGENTINO", 64, Vector2(0, 50), Vector2(1152, 160))
-	titulo.add_theme_color_override("font_color", ORO)
-	titulo.add_theme_constant_override("outline_size", 14)
-	add_child(titulo)
+	Estilo.fondo(self, escs.pick_random().texture if not escs.is_empty() else null, 0.85)
+	# luchadores en fila, abajo a la izquierda (distintos cada vez)
+	var todos := Partida.fighters().duplicate()
+	todos.shuffle()
+	for i in mini(7, todos.size()):
+		var f: Dictionary = todos[i]
+		var s := AnimatedSprite2D.new()
+		s.sprite_frames = f.frames
+		s.scale = f.scale * 0.72
+		s.offset = f.offset
+		s.position = Vector2(90 + i * 96, 616)
+		s.flip_h = i >= 4
+		s.play("idle")
+		s.speed_scale = randf_range(0.85, 1.15)
+		add_child(s)
+	Estilo.logo(self, Vector2(390, 128), 0.95)
+	# franja oscura con la ayuda de la opción elegida
+	var banda := ColorRect.new()
+	banda.color = Color(0.03, 0.04, 0.1, 0.7)
+	banda.position = Vector2(60, 240)
+	banda.size = Vector2(660, 40)
+	add_child(banda)
+	ayuda = Estilo.etiqueta("", 17, banda.position, banda.size)
+	add_child(ayuda)
 
 	for i in OPCIONES.size():
-		var l := label(OPCIONES[i].texto, 28, Vector2(0, 232 + i * 44), Vector2(1152, 42))
-		add_child(l)
-		items.append(l)
-	ayuda = label("", 17, Vector2(0, 552), Vector2(1152, 30))
-	add_child(ayuda)
-	var pie := label("↑ ↓ moverse    ENTER / J elegir", 14, Vector2(0, 600), Vector2(1152, 24))
-	pie.modulate = Color(1, 1, 1, 0.6)
+		var o: Dictionary = OPCIONES[i]
+		var b := Estilo.boton(o.texto, o.icono, BOTON)
+		b.position = Vector2(820, 150 + i * 56)
+		add_child(b)
+		items.append(b)
+		if o.texto == "TUTORIAL" and not Partida.opciones.get("tutorial_visto", false):
+			var nuevo := Estilo.chapita("NUEVO")
+			nuevo.position = Vector2(BOTON.x - nuevo.size.x - 10, 11)
+			b.add_child(nuevo)
+	var pie := Estilo.etiqueta("↑ ↓ moverse    ENTER / J elegir", 14, Vector2(780, 616), Vector2(370, 24), Color(1, 1, 1, 0.6))
 	add_child(pie)
 	if not Partida.opciones.get("tutorial_visto", false):
 		cursor = 4   # la primera vez, el cursor arranca en el tutorial
 	refresh()
 
-func label(text: String, size: int, pos: Vector2, box: Vector2) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.position = pos
-	l.size = box
-	l.pivot_offset = box / 2
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_outline_color", Color.BLACK)
-	l.add_theme_constant_override("outline_size", maxi(4, size / 5))
-	return l
-
 func refresh():
 	for i in items.size():
-		var sel := i == cursor
-		var t: String = OPCIONES[i].texto
-		if t == "TUTORIAL" and not Partida.opciones.get("tutorial_visto", false):
-			t += "  ★ NUEVO"
-		items[i].text = ("▶  %s  ◀" if sel else "%s") % t
-		items[i].modulate = ORO if sel else Color(1, 1, 1, 0.75)
-		items[i].scale = Vector2(1.12, 1.12) if sel else Vector2.ONE
+		Estilo.marcar(items[i], i == cursor)
 	ayuda.text = OPCIONES[cursor].ayuda
 
 func _unhandled_input(event: InputEvent):

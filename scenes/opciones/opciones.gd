@@ -1,48 +1,48 @@
 extends Control
 ## Opciones: ↑ ↓ elegir fila, ← → cambiar valor. Se guardan solas al cambiar.
 
-const ORO := Color("f2c418")
 const FILAS := ["dificultad", "tiempo", "rounds", "pantalla_completa", "tactil", "controles", "borrar", "volver"]
 const TITULOS := {dificultad = "DIFICULTAD (CONTRA LA PC)", tiempo = "TIEMPO POR ROUND",
 	rounds = "ROUNDS PARA GANAR", pantalla_completa = "PANTALLA COMPLETA", tactil = "BOTONES TÁCTILES",
 	controles = "CONTROLES (CAMBIAR TECLAS)", borrar = "BORRAR PROGRESO", volver = "VOLVER"}
+const ICONOS := {dificultad = "♟", tiempo = "◷", rounds = "♛", pantalla_completa = "▭", tactil = "☝",
+	controles = "⌨", borrar = "✖", volver = "↩"}
+const AYUDAS := {dificultad = "Qué tan difícil pelea la computadora en Contra la PC.",
+	tiempo = "Segundos de cada round (o sin límite).", rounds = "Cuántos rounds hay que ganar para llevarse la pelea.",
+	pantalla_completa = "Juego en ventana o a pantalla completa.", tactil = "Botones en pantalla para celulares y tablets.",
+	controles = "Cambiá las teclas de un jugador y de cada jugador del Versus.",
+	borrar = "Borra las torres ganadas y los desbloqueos.", volver = "Volver al menú principal."}
 
 var cursor := 0
-var items: Array[Label] = []
+var items: Array[Panel] = []
+var valores: Array[Label] = []
 var confirmar_borrado := false
 var aviso: Label
+var ayuda: Label
 
 func _ready():
-	var bg := ColorRect.new()
-	bg.color = Color("14161f")
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	var t := label("OPCIONES", 44, Vector2(0, 40), Vector2(1152, 60))
-	t.modulate = ORO
-	add_child(t)
+	var escs := Partida.stages()
+	Estilo.fondo(self, escs[0].texture if not escs.is_empty() else null, 0.35)
+	Estilo.cinta(self, "⚙  OPCIONES", 44, 360, 30)
 	for i in FILAS.size():
-		var l := label("", 24, Vector2(0, 116 + i * 52), Vector2(1152, 42))
-		add_child(l)
-		items.append(l)
-	aviso = label("", 16, Vector2(0, 540), Vector2(1152, 26))
-	aviso.modulate = Color(1, 1, 1, 0.7)
+		var f: String = FILAS[i]
+		var b := Estilo.boton(TITULOS[f], ICONOS[f], Vector2(720, 44), 19)
+		b.position = Vector2(216, 96 + i * 52)
+		add_child(b)
+		items.append(b)
+		var v := Estilo.etiqueta("", 19, Vector2(430, 0), Vector2(280, 44))
+		v.name = "valor"
+		b.add_child(v)
+		valores.append(v)
+	ayuda = Estilo.etiqueta("", 16, Vector2(0, 0), Vector2(720, 34))
+	var caja := Estilo.panel(Vector2(216, 524), Vector2(720, 40))
+	caja.add_child(ayuda)
+	ayuda.size = caja.size
+	add_child(caja)
+	aviso = Estilo.etiqueta("", 14, Vector2(0, 572), Vector2(1152, 22), Color(1, 1, 1, 0.75))
 	add_child(aviso)
-	var pie := label("↑ ↓ elegir    ← → cambiar    ESC volver", 14, Vector2(0, 600), Vector2(1152, 24))
-	pie.modulate = Color(1, 1, 1, 0.6)
-	add_child(pie)
+	add_child(Estilo.etiqueta("↑ ↓ elegir    ← → cambiar    ENTER confirmar    ESC volver", 14, Vector2(0, 612), Vector2(1152, 24), Color(1, 1, 1, 0.6)))
 	refresh()
-
-func label(text: String, size: int, pos: Vector2, box: Vector2) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.position = pos
-	l.size = box
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_outline_color", Color.BLACK)
-	l.add_theme_constant_override("outline_size", maxi(4, size / 5))
-	return l
 
 func valor(fila: String) -> String:
 	var o: Dictionary = Partida.opciones
@@ -54,18 +54,22 @@ func valor(fila: String) -> String:
 		"rounds": return str(Partida.ROUNDS[o.rounds])
 		"pantalla_completa": return "SÍ" if o.pantalla_completa else "NO"
 		"tactil": return {"auto": "AUTOMÁTICO", "si": "SÍ", "no": "NO"}[o.get("tactil", "auto")]
-		"borrar": return "¿SEGURO? ENTER PARA BORRAR" if confirmar_borrado else ""
+		"borrar": return "¿SEGURO? ENTER" if confirmar_borrado else ""
 	return ""
 
 func refresh():
 	for i in FILAS.size():
 		var f: String = FILAS[i]
 		var v := valor(f)
-		var txt: String = TITULOS[f] + ("   ◀  %s  ▶" % v if v != "" and f != "borrar" else ("   " + v if v != "" else ""))
-		items[i].text = txt
-		items[i].modulate = ORO if i == cursor else Color(1, 1, 1, 0.75)
+		var sel := i == cursor
+		Estilo.marcar(items[i], sel)
+		items[i].scale = Vector2.ONE   # en esta pantalla no se agranda: las filas van pegadas
+		valores[i].text = ("◀  %s  ▶" % v) if v != "" and f != "borrar" else v
+		valores[i].add_theme_color_override("font_color", Estilo.TINTA if sel else Estilo.ORO)
+		valores[i].add_theme_constant_override("outline_size", 0 if sel else 4)
+	ayuda.text = AYUDAS[FILAS[cursor]]
 	var n: int = Partida.torres_ganadas.size()
-	aviso.text = "Torres ganadas: %d de %d   ·   %s" % [n, Partida.fighters().size(),
+	aviso.text = "♛ Torres ganadas: %d de %d   ·   %s" % [n, Partida.fighters().size(),
 		"Escenario secreto destrabado ★" if Partida.secreto_destrabado() else "Ganá %d para el escenario secreto" % Partida.TORRES_PARA_SECRETO]
 
 func cambiar(d: int):
@@ -102,7 +106,6 @@ func _unhandled_input(event: InputEvent):
 		match FILAS[cursor]:
 			"volver": get_tree().change_scene_to_file(Partida.MENU_SCENE)
 			"controles": get_tree().change_scene_to_file(Partida.CONTROLES_SCENE)
-			"pantalla_completa": cambiar(1)
 			"borrar":
 				if confirmar_borrado:
 					Partida.borrar_progreso()

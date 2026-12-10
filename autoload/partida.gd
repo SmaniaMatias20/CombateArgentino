@@ -225,9 +225,23 @@ func fighters() -> Array:
 		var scene: PackedScene = load(path)
 		var inst = scene.instantiate()
 		var spr: AnimatedSprite2D = inst.get_node("AnimatedSprite2D")
+		var ret := "res://assets/ui/retratos/%s.png" % id
 		out.append({id = id, scene = scene, name = inst.fighter_name,
-			frames = spr.sprite_frames, scale = spr.scale, offset = spr.offset})
+			frames = spr.sprite_frames, scale = spr.scale, offset = spr.offset,
+			retrato = load(ret) if ResourceLoader.exists(ret) else null,
+			# números para las barras de la selección
+			vida = inst.max_health, velocidad = inst.speed,
+			poder = (inst.attack_damage + inst.kick_damage + inst.special_damage) / 3.0,
+			alcance = (inst.attack_reach + inst.kick_reach + inst.special_reach) / 3.0})
 		inst.free()
+	# cada número pasado a una escala de 1 a 6 rayitas, según el más bajo y el más alto del plantel
+	for k in ["vida", "velocidad", "poder", "alcance"]:
+		var lo := INF
+		var hi := -INF
+		for f in out:
+			lo = minf(lo, f[k]); hi = maxf(hi, f[k])
+		for f in out:
+			f["barra_" + k] = 1 + roundi(5.0 * (f[k] - lo) / maxf(0.001, hi - lo))
 	_fighters_cache = out
 	return out
 

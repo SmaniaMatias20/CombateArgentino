@@ -41,6 +41,8 @@ func _ready():
 
 	var t1 := titulo("COMBATE", 96, 92)
 	var t2 := titulo("ARGENTINO", 96, 172)
+	var sol := Estilo.sol(raiz, Vector2(576, 60), 34)
+	sol.modulate.a = 0
 
 	# luchadores: unos cuantos al azar, de distintos tamaños, parados abajo
 	var todos := Partida.fighters().duplicate()
@@ -81,6 +83,7 @@ func _ready():
 	t.tween_callback(golpe_titulo.bind(t1))
 	t.tween_interval(0.3)
 	t.tween_callback(golpe_titulo.bind(t2))
+	t.parallel().tween_property(sol, "modulate:a", 1.0, 0.4)
 	t.tween_interval(0.35)
 	t.tween_property(fondo, "modulate:a", 1.0, 0.6)
 	for i in sprites.size():
