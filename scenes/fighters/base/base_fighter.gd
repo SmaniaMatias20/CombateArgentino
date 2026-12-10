@@ -114,6 +114,8 @@ func _physics_process(delta):
 	# Aturdido: se lo lleva el empujón y no puede hacer nada
 	if stun > 0:
 		stun -= delta
+		if stun <= 0:
+			combo_recibido = 0
 		velocity.x = move_toward(velocity.x, 0, 1400 * delta)
 		move_and_slide()
 		return
@@ -122,16 +124,17 @@ func _physics_process(delta):
 	var direction: float = input.get("direction", 0.0)
 	holding_back = direction != 0 and opponent != null and sign(direction) != sign(opponent.global_position.x - global_position.x)
 
-	# Ataque
-	if input.get("attack", false) and not is_attacking and not is_crouching:
+	# Ataque (si el golpe anterior conectó, se puede encadenar: golpe → patada → especial → súper)
+	if input.get("attack", false) and puede_golpear("attack"):
 		attack()
-	elif input.get("kick", false) and not is_attacking and not is_crouching:
+	elif input.get("kick", false) and puede_golpear("kick"):
 		attack("kick")
-	elif input.get("special", false) and not is_attacking and not is_crouching and is_on_floor():
+	elif input.get("special", false) and puede_golpear("special") and is_on_floor():
 		attack("special")
 	elif input.get("throw", false) and puede_lanzar():
 		lanzar()
-	elif input.get("super_golpe", false) and puede_super():
+	elif input.get("super_golpe", false) and (puede_super() or (puede_cancelar() and super_carga >= SUPER_MAX)):
+		is_attacking = false
 		hacer_super()
 
 	# Agacharse
@@ -302,6 +305,12 @@ func ai_input(delta: float) -> Dictionary:
 			"guard": return {crouch = true}
 			"retreat": return {direction = -toward}
 
+	# combo: si el golpe conectó, a veces lo encadena con el siguiente
+	if puede_cancelar() and randf() < lerpf(0.08, 0.5, d):
+		match String(sprite.animation):
+			"attack": return {kick = true}
+			"kick": return {special = true}
+
 	# súper: si la tiene llena y está cerca, la usa (más seguido cuanto más difícil)
 	if puede_super() and dist < SUPER_ALCANCE - 30 and randf() < lerpf(0.01, 0.06, d):
 		return {super_golpe = true}
@@ -395,11 +404,38 @@ func _process(_delta):
 
 # ---------- golpes ----------
 
+# ---------- combos ----------
+## Orden de la cadena: cada golpe solo se cancela en uno de más arriba.
+const CADENA := {attack = 0, kick = 1, special = 2}
+var conecto := false            # el golpe actual le pegó al rival (aunque se haya cubierto)
+## Golpes seguidos que viene recibiendo este luchador sin poder reaccionar.
+var combo_recibido := 0
+## Cada golpe del combo pega un poco menos (el primero entero, después 88 %, 76 %... hasta 40 %).
+const COMBO_BAJA := 0.12
+const COMBO_MIN := 0.4
+
+func puede_cancelar() -> bool:
+	return is_attacking and conecto and not lanzando and String(sprite.animation) in CADENA
+
+func puede_golpear(anim: String) -> bool:
+	if is_crouching:
+		return false
+	if not is_attacking:
+		return true
+	return puede_cancelar() and CADENA[anim] > CADENA[String(sprite.animation)]
+
 func attack(anim := "attack"):
 	if not sprite.sprite_frames.has_animation(anim):
 		anim = "attack"
+	if is_attacking and opponent:   # cancelando en un combo: un pasito hacia el rival
+		global_position.x += signf(opponent.global_position.x - global_position.x) * 22
+		# y el rival sigue aturdido hasta que llegue este golpe (si no, el combo se cortaría solo)
+		if opponent.stun > 0 and anim in CADENA:
+			var hasta_golpe: float = get(anim + "_hit_frame") / maxf(1.0, sprite.sprite_frames.get_animation_speed(anim))
+			opponent.stun = maxf(opponent.stun, hasta_golpe + 0.08)
 	is_attacking = true
 	hit_done = false
+	conecto = false
 	velocity.x = 0
 	sprite.play(anim)
 
@@ -491,6 +527,7 @@ func _on_frame_changed():
 		dmg = roundi(dmg * lerpf(0.85, 1.25, dificultad))   # la IA difícil pega más fuerte
 	var vida_antes: int = opponent.current_health
 	opponent.take_hit(dmg, facing, golpe)
+	conecto = true
 	if golpe != "super":
 		cargar_super((vida_antes - opponent.current_health) * 1.2 + 1)   # pegar carga la súper
 
@@ -508,6 +545,13 @@ func take_hit(damage: int, from_dir: float, golpe := "attack"):
 	if is_ko:
 		return
 	var blocked := is_blocking()
+	# combo: si todavía estaba aturdido por el golpe anterior, cuenta como golpe seguido
+	if blocked:
+		combo_recibido = 0
+	else:
+		combo_recibido = combo_recibido + 1 if stun > 0 else 1
+		if combo_recibido > 1:
+			damage = maxi(1, roundi(damage * maxf(COMBO_MIN, 1.0 - COMBO_BAJA * (combo_recibido - 1))))
 	if blocked:
 		damage = maxi(1, roundi(damage * (SUPER_BLOQUEO if golpe == "super" else BLOCK_FACTOR)))
 	cargar_super(damage * 0.8 + (2.0 if blocked else 0.0))   # recibir también carga, un poco menos
@@ -518,7 +562,8 @@ func take_hit(damage: int, from_dir: float, golpe := "attack"):
 
 	is_attacking = false
 	lanzando = false
-	velocity.x = from_dir * KNOCKBACK * (0.4 if blocked else 1.0)
+	# en pleno combo el empujón es menor, para que el siguiente golpe llegue
+	velocity.x = from_dir * KNOCKBACK * (0.4 if blocked else (0.45 if combo_recibido > 1 else 0.7 if stun > 0 else 1.0))
 	flash(Color(0.6, 0.8, 1) if blocked else Color(1, 0.35, 0.35))
 	# punto de contacto: a la altura del pecho (o de la cabeza si está agachado), del lado del golpe
 	var punto := global_position + Vector2(-from_dir * 28, -altura * (0.33 if is_crouching else 0.58))
@@ -569,6 +614,7 @@ func reset(pos: Vector2):
 	is_attacking = false
 	is_crouching = false
 	stun = 0
+	combo_recibido = 0
 	en_super = false
 	lanzando = false
 	lanzar_espera = 0

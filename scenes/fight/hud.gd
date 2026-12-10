@@ -27,6 +27,7 @@ var wins := {}        # lado -> Array[Panel]
 var portraits := {}
 var digits: Array[TextureRect] = []
 var infinito: Label
+var combos := {}      # lado -> {label, tween}
 var lag_tweens := {}   # lado -> Tween de la franja de daño
 var blink: Tween
 var banner: Label
@@ -261,6 +262,30 @@ func show_super(side: String, nombre: String):
 	t.tween_interval(0.5)
 	t.tween_property(raiz, "modulate:a", 0.0, 0.15)
 	t.tween_callback(raiz.queue_free)
+
+## "3 GOLPES": del lado del que pega, desde el segundo golpe seguido.
+func show_combo(side: String, n: int):
+	if n < 2:
+		return
+	if not combos.has(side):
+		var l := make_label(40, Vector2(30 if side == "p1" else 1152 - 330, 160), Vector2(300, 90))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if side == "p1" else HORIZONTAL_ALIGNMENT_RIGHT
+		l.add_theme_color_override("font_color", Color("f2c418"))
+		combos[side] = {label = l, tween = null}
+	var c: Dictionary = combos[side]
+	var l: Label = c.label
+	l.text = "%d GOLPES" % n
+	l.add_theme_font_size_override("font_size", 40 + mini(n, 8) * 3)   # más grande cuanto más largo
+	l.pivot_offset = l.size / 2
+	l.modulate.a = 1.0
+	l.scale = Vector2(1.4, 1.4)
+	if c.tween and c.tween.is_valid():
+		c.tween.kill()
+	var t := create_tween()
+	t.tween_property(l, "scale", Vector2.ONE, 0.15).set_trans(Tween.TRANS_BACK)
+	t.tween_interval(0.9)
+	t.tween_property(l, "modulate:a", 0.0, 0.3)
+	c.tween = t
 
 func set_wins(side: String, count: int):
 	for i in wins[side].size():

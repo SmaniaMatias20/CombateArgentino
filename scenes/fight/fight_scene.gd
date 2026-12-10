@@ -94,6 +94,9 @@ func _ready():
 	enemy.super_cambio.connect(func(v): hud.set_super("cpu", v, enemy.SUPER_MAX))
 	player.super_inicio.connect(on_super.bind(player))
 	enemy.super_inicio.connect(on_super.bind(enemy))
+	# contador de combo: se muestra del lado del que pega
+	player.golpeado.connect(func(_a, _b, _c, _d): hud.show_combo("cpu", player.combo_recibido))
+	enemy.golpeado.connect(func(_a, _b, _c, _d): hud.show_combo("p1", enemy.combo_recibido))
 	player.golpeado.connect(on_golpe)
 	enemy.golpeado.connect(on_golpe)
 	camara = stage.get_node_or_null("camera")
