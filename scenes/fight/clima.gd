@@ -20,6 +20,7 @@ const POR_ESCENARIO := {
 	# Córdoba: famosa por el granizo
 	"cordoba": [["granizo", 0.35], ["tormenta", 0.15]],
 	# litoral: húmedo, tormentas
+	"chaco": [["tormenta", 0.2], ["lluvia", 0.15]],
 	"rosario": [["lluvia", 0.3], ["tormenta", 0.15]],
 	"entre_rios": [["lluvia", 0.3], ["tormenta", 0.1]],
 	# Buenos Aires: a veces llueve (sudestada)
