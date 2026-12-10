@@ -4,6 +4,9 @@ extends CharacterBody2D
 signal health_changed(current: int, maximum: int)
 signal knocked_out
 ## Recibió un golpe: dónde conectó, con qué ("attack", "kick", "special"), si se cubrió y si lo dejó K.O.
+## Despegó o aterrizó (para el polvito en el piso).
+signal salto(pos: Vector2)
+signal aterrizo(pos: Vector2)
 signal golpeado(punto: Vector2, golpe: String, bloqueado: bool, ko: bool)
 
 @export var fighter_name: String = "Base"
@@ -54,6 +57,11 @@ var holding_back := false
 var lanzando := false          # el golpe actual es tirar el objeto, no un golpe cuerpo a cuerpo
 var lanzar_espera := 0.0
 var lanzable_frames: SpriteFrames
+var escala_base := Vector2.ONE
+var estaba_en_piso := true
+var tween_escala: Tween
+## Inclinación en el aire: solo para los que tienen un único cuadro de salto (los demás ya se mueven).
+var inclinar_en_aire := false
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var collision_standard: CollisionShape2D = get_node_or_null("collision_standard")
@@ -64,6 +72,8 @@ func _ready():
 	set_collision_standing()
 	sprite.frame_changed.connect(_on_frame_changed)
 	sprite.animation_finished.connect(_on_animation_finished)
+	escala_base = sprite.scale
+	inclinar_en_aire = sprite.sprite_frames.has_animation("jump") and sprite.sprite_frames.get_frame_count("jump") <= 1
 	# objeto lanzable propio: assets/lanzables/<carpeta del luchador>.png
 	var id := scene_file_path.get_file().get_basename()
 	var ruta := "res://assets/lanzables/%s.png" % id
@@ -74,6 +84,7 @@ func _physics_process(delta):
 	if not is_on_floor():
 		velocity.y += gravity_force * delta
 	lanzar_espera = maxf(0, lanzar_espera - delta)
+	efectos_de_salto()
 
 	if is_ko:
 		velocity.x = move_toward(velocity.x, 0, 900 * delta)
@@ -118,6 +129,8 @@ func _physics_process(delta):
 
 		if input.get("jump", false) and is_on_floor():
 			velocity.y = jump_force
+			deformar(Vector2(0.86, 1.14), 0.18)   # se estira al despegar
+			salto.emit(global_position)
 
 		if not is_on_floor():
 			sprite.play("jump")
@@ -129,6 +142,31 @@ func _physics_process(delta):
 		velocity.x = 0
 
 	move_and_slide()
+
+# ---------- salto: estirón, aplastado e inclinación ----------
+
+func efectos_de_salto():
+	var en_piso := is_on_floor()
+	if en_piso and not estaba_en_piso and not is_ko:
+		deformar(Vector2(1.16, 0.84), 0.16)   # se aplasta al caer
+		aterrizo.emit(global_position)
+	estaba_en_piso = en_piso
+	if is_ko:
+		return
+	# en el aire se inclina: hacia atrás subiendo, hacia adelante bajando
+	var objetivo := 0.0
+	if not en_piso and inclinar_en_aire and not is_attacking:
+		var frente := -1.0 if sprite.flip_h else 1.0
+		objetivo = clampf(velocity.y / absf(jump_force), -1, 1) * 0.14 * frente
+	sprite.rotation = lerpf(sprite.rotation, objetivo, 0.25)
+
+## Estira o aplasta el sprite (desde los pies) y lo devuelve a su tamaño.
+func deformar(factor: Vector2, tiempo: float):
+	if tween_escala and tween_escala.is_valid():
+		tween_escala.kill()
+	sprite.scale = escala_base * factor
+	tween_escala = create_tween()
+	tween_escala.tween_property(sprite, "scale", escala_base, tiempo).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 # ---------- entrada ----------
 
@@ -385,6 +423,8 @@ func reset(pos: Vector2):
 	ai_action_time = 0
 	ai_wait = 0.8
 	sprite.rotation = 0
+	sprite.scale = escala_base
+	estaba_en_piso = true
 	sprite.modulate = Color.WHITE
 	sprite.play("idle")
 	set_collision_standing()

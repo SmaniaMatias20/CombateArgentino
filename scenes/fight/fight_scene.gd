@@ -59,6 +59,9 @@ func _ready():
 	hud.set_fighter("cpu", enemy)
 	player.health_changed.connect(func(c, m): hud.set_health("p1", c, m))
 	enemy.health_changed.connect(func(c, m): hud.set_health("cpu", c, m))
+	for f in [player, enemy]:
+		f.salto.connect(func(pos): efecto("polvo", pos, 0.45))
+		f.aterrizo.connect(func(pos): efecto("polvo", pos, 0.6))
 	player.golpeado.connect(on_golpe)
 	enemy.golpeado.connect(on_golpe)
 	camara = stage.get_node_or_null("camera")
