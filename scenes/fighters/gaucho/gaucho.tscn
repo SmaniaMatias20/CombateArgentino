@@ -6,18 +6,8 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/idle/3.png" id="4_idle3"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/idle/4.png" id="5_idle4"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/idle/5.png" id="6_idle5"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/1.png" id="7_walk1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/2.png" id="8_walk2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/3.png" id="9_walk3"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/4.png" id="10_walk4"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/5.png" id="11_walk5"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/6.png" id="12_walk6"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/crouch/1.png" id="13_crouch1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/crouch/2.png" id="14_crouch2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/jump/1.png" id="15_jump1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/jump/2.png" id="16_jump2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/jump/3.png" id="17_jump3"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/jump/4.png" id="18_jump4"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/attack/1.png" id="19_attack1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/attack/2.png" id="20_attack2"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/attack/3.png" id="21_attack3"]
@@ -45,6 +35,30 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/ko/5.png" id="43_ko5"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/ko/6.png" id="44_ko6"]
 
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/1.png" id="n_walk1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/2.png" id="n_walk2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/3.png" id="n_walk3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/4.png" id="n_walk4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/5.png" id="n_walk5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/6.png" id="n_walk6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/7.png" id="n_walk7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/jump/1.png" id="n_jump1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/jump/2.png" id="n_jump2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/jump/3.png" id="n_jump3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/jump/4.png" id="n_jump4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/jump/5.png" id="n_jump5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/jump/6.png" id="n_jump6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/jump/7.png" id="n_jump7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/jump/8.png" id="n_jump8"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/victoria/1.png" id="n_victoria1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/victoria/2.png" id="n_victoria2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/victoria/3.png" id="n_victoria3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/victoria/4.png" id="n_victoria4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/victoria/5.png" id="n_victoria5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/victoria/6.png" id="n_victoria6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/victoria/7.png" id="n_victoria7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/victoria/8.png" id="n_victoria8"]
+
 [sub_resource type="SpriteFrames" id="SpriteFrames_1"]
 animations = [{
 "frames": [{
@@ -69,26 +83,29 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("7_walk1")
+"texture": ExtResource("n_walk1")
 }, {
 "duration": 1.0,
-"texture": ExtResource("8_walk2")
+"texture": ExtResource("n_walk2")
 }, {
 "duration": 1.0,
-"texture": ExtResource("9_walk3")
+"texture": ExtResource("n_walk3")
 }, {
 "duration": 1.0,
-"texture": ExtResource("10_walk4")
+"texture": ExtResource("n_walk4")
 }, {
 "duration": 1.0,
-"texture": ExtResource("11_walk5")
+"texture": ExtResource("n_walk5")
 }, {
 "duration": 1.0,
-"texture": ExtResource("12_walk6")
+"texture": ExtResource("n_walk6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_walk7")
 }],
 "loop": true,
 "name": &"walk",
-"speed": 8.0
+"speed": 12.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -103,20 +120,32 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("15_jump1")
+"texture": ExtResource("n_jump1")
 }, {
 "duration": 1.0,
-"texture": ExtResource("16_jump2")
+"texture": ExtResource("n_jump2")
 }, {
 "duration": 1.0,
-"texture": ExtResource("17_jump3")
+"texture": ExtResource("n_jump3")
 }, {
 "duration": 1.0,
-"texture": ExtResource("18_jump4")
+"texture": ExtResource("n_jump4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_jump5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_jump6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_jump7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_jump8")
 }],
 "loop": false,
 "name": &"jump",
-"speed": 8.0
+"speed": 14.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -225,6 +254,35 @@ animations = [{
 "loop": false,
 "name": &"ko",
 "speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("n_victoria1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_victoria2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_victoria3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_victoria4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_victoria5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_victoria6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_victoria7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_victoria8")
+}],
+"loop": false,
+"name": &"victoria",
+"speed": 10.0
 }]
 
 [sub_resource type="RectangleShape2D" id="Shape_standard"]
