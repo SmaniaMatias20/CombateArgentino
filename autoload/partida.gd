@@ -197,7 +197,7 @@ const STAGE_NAMES := {
 	"obelisco": "Obelisco", "caminito": "Caminito", "casa_rosada": "Casa Rosada",
 	"villa_31": "Villa 31", "bariloche": "Bariloche", "boliche": "El Boliche",
 	"iguazu": "Cataratas del Iguazú", "mar_del_plata": "Mar del Plata", "purmamarca": "Purmamarca",
-	"perito_moreno": "Glaciar Perito Moreno", "chaco": "Resistencia, Chaco", "la_pampa": "Estancia, La Pampa", "formosa": "Costanera, Formosa",
+	"perito_moreno": "Glaciar Perito Moreno", "chaco": "Resistencia, Chaco", "la_pampa": "Estancia, La Pampa", "formosa": "Costanera, Formosa", "ushuaia": "Ushuaia, Tierra del Fuego",
 	"retiro": "Terminal de Retiro",
 	"hospital": "Hospital Público",
 	"estacion": "Estación de Servicio",

@@ -11,6 +11,7 @@ const POR_ESCENARIO := {
 	# Patagonia: nieve y frío
 	"bariloche": [["nieve", 1.0]],
 	"perito_moreno": [["ventisca", 0.5], ["nieve", 0.5]],
+	"ushuaia": [["nieve", 0.6], ["ventisca", 0.3]],      # el fin del mundo
 	# costa atlántica: viento del mar y llovizna
 	"mar_del_plata": [["llovizna", 0.5], ["lluvia", 0.15]],
 	# noroeste y oeste: seco, con viento y polvo
