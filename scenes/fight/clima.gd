@@ -34,6 +34,7 @@ const POR_ESCENARIO := {
 	"polvorilla": [["viento", 0.45], ["nieve", 0.1]],   # puna a 4.220 m
 	"humahuaca": [["viento", 0.4]],
 	"cedron": [["lluvia", 0.2], ["tormenta", 0.05]],
+	"colon": [["lluvia", 0.2], ["llovizna", 0.1]],
 	"la_pampa": [["viento", 0.45]],        # llanura ventosa
 	# Córdoba: famosa por el granizo
 	"cordoba": [["granizo", 0.35], ["tormenta", 0.15]],
