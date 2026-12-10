@@ -4,16 +4,17 @@ extends CanvasLayer
 const ORO := Color("f2c418")
 const CONTROLES := """CONTRA LA PC / TORRE
 ← →  moverse     ENTER / ESPACIO  saltar     SHIFT  agacharse
-J  golpe     L  patada     K  especial     I  lanzar
+J  golpe     L  patada     K  especial     I  lanzar     O  súper
 
 VERSUS
-Jugador 1:  A D moverse   W saltar   S agacharse   F golpe   H patada   G especial   R lanzar
-Jugador 2:  ← → moverse   ↑ saltar   ↓ agacharse   J golpe   L patada   K especial   I lanzar
+Jugador 1:  A D moverse   W saltar   S agacharse   F golpe   H patada   G especial   R lanzar   E súper
+Jugador 2:  ← → moverse   ↑ saltar   ↓ agacharse   J golpe   L patada   K especial   I lanzar   O súper
 
 JOYSTICK
-cruceta / palanca moverse   A saltar   X golpe   B patada   Y especial   RB lanzar   START pausa
+cruceta / palanca moverse   A saltar   X golpe   B patada   Y especial   RB lanzar   LB súper   START pausa
 
-Para cubrirse: agacharse o caminar hacia atrás."""
+Para cubrirse: agacharse o caminar hacia atrás.
+La barra de SÚPER se carga pegando y recibiendo golpes: cuando titila, está lista."""
 
 var opciones: Array = []   # [{texto, accion}]
 var items: Array[Label] = []

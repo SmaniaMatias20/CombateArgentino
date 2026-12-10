@@ -5,6 +5,10 @@ signal health_changed(current: int, maximum: int)
 signal knocked_out
 ## Recibió un golpe: dónde conectó, con qué ("attack", "kick", "special"), si se cubrió y si lo dejó K.O.
 ## Despegó o aterrizó (para el polvito en el piso).
+## Cambió la carga de la súper (0 a SUPER_MAX).
+signal super_cambio(valor: float)
+## Arrancó la súper: la pelea congela todo, oscurece y muestra el cartel.
+signal super_inicio
 signal salto(pos: Vector2)
 signal aterrizo(pos: Vector2)
 signal golpeado(punto: Vector2, golpe: String, bloqueado: bool, ko: bool)
@@ -41,6 +45,10 @@ const BLOCKSTUN := 0.18
 const GOLPES := ["attack", "kick", "special"]
 const LANZABLE := preload("res://scenes/fight/lanzable.gd")
 const LANZAR_ESPERA := 2.2     # segundos entre un lanzamiento y otro
+const SUPER_MAX := 100.0
+const SUPER_DANO := 30
+const SUPER_ALCANCE := 260.0
+const SUPER_BLOQUEO := 0.35    # la súper bloqueada igual saca algo
 
 var current_health: int = 100
 var gravity_force: float = 980.0
@@ -57,6 +65,8 @@ var holding_back := false
 var lanzando := false          # el golpe actual es tirar el objeto, no un golpe cuerpo a cuerpo
 var lanzar_espera := 0.0
 var lanzable_frames: SpriteFrames
+var super_carga := 0.0
+var en_super := false          # el especial actual es la súper
 var escala_base := Vector2.ONE
 var estaba_en_piso := true
 var tween_escala: Tween
@@ -111,6 +121,8 @@ func _physics_process(delta):
 		attack("special")
 	elif input.get("throw", false) and puede_lanzar():
 		lanzar()
+	elif input.get("super_golpe", false) and puede_super():
+		hacer_super()
 
 	# Agacharse
 	var was_crouching := is_crouching
@@ -170,10 +182,10 @@ func deformar(factor: Vector2, tiempo: float):
 
 # ---------- entrada ----------
 
-# Teclas de cada esquema: izquierda, derecha, saltar, agacharse, golpe, especial, patada, lanzar.
+# Teclas de cada esquema: izquierda, derecha, saltar, agacharse, golpe, especial, patada, lanzar, súper.
 const TECLAS := {
-	"p1": [KEY_A, KEY_D, KEY_W, KEY_S, KEY_F, KEY_G, KEY_H, KEY_R],
-	"p2": [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_J, KEY_K, KEY_L, KEY_I],
+	"p1": [KEY_A, KEY_D, KEY_W, KEY_S, KEY_F, KEY_G, KEY_H, KEY_R, KEY_E],
+	"p2": [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_J, KEY_K, KEY_L, KEY_I, KEY_O],
 }
 var jump_prev := false
 
@@ -190,6 +202,7 @@ func read_input(delta: float) -> Dictionary:
 			special = Input.is_key_pressed(KEY_K),
 			crouch = Input.is_key_pressed(KEY_SHIFT),
 			throw = Input.is_key_pressed(KEY_I),
+			super_golpe = Input.is_key_pressed(KEY_O),
 		}
 		jump_held = Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_SPACE)
 	else:
@@ -201,9 +214,10 @@ func read_input(delta: float) -> Dictionary:
 			special = Input.is_key_pressed(k[5]),
 			kick = Input.is_key_pressed(k[6]),
 			throw = Input.is_key_pressed(k[7]),
+			super_golpe = Input.is_key_pressed(k[8]),
 		}
 		jump_held = Input.is_key_pressed(k[2])
-	# joystick: cruceta o palanca izquierda, A salta, X golpe, Y especial, B patada, RB lanzar
+	# joystick: cruceta o palanca izquierda, A salta, X golpe, Y especial, B patada, RB lanzar, LB súper
 	if joy >= 0 and joy in Input.get_connected_joypads():
 		var ax := Input.get_joy_axis(joy, JOY_AXIS_LEFT_X)
 		var ay := Input.get_joy_axis(joy, JOY_AXIS_LEFT_Y)
@@ -217,22 +231,55 @@ func read_input(delta: float) -> Dictionary:
 		inp.special = inp.special or Input.is_joy_button_pressed(joy, JOY_BUTTON_Y)
 		inp.kick = inp.kick or Input.is_joy_button_pressed(joy, JOY_BUTTON_B)
 		inp.throw = inp.get("throw", false) or Input.is_joy_button_pressed(joy, JOY_BUTTON_RIGHT_SHOULDER)
+		inp.super_golpe = inp.get("super_golpe", false) or Input.is_joy_button_pressed(joy, JOY_BUTTON_LEFT_SHOULDER)
 		jump_held = jump_held or Input.is_joy_button_pressed(joy, JOY_BUTTON_A)
 	inp.jump = jump_held and not jump_prev   # salta al apretar, no mientras se mantiene
 	jump_prev = jump_held
 	return inp
 
-# IA: se acerca, pega cuando está a tiro y a veces se cubre si le van a pegar.
+# ---------- IA ----------
+# Cada luchador tiene un estilo (sale de sus números, o se fuerza con estilo_ia en el Inspector):
+#   agresivo: rápidos, encima todo el tiempo · tanque: lentos y duros, se cubren y castigan
+#   tirador: se queda lejos y tira su objeto · equilibrado: un poco de todo
+@export_enum("auto", "agresivo", "tanque", "tirador", "equilibrado") var estilo_ia := "auto"
+const ESTILOS := {
+	#            espera  cubrirse  lanzar  alejarse  distancia ideal
+	agresivo = {espera = 0.75, cubrirse = 0.7, lanzar = 0.6, alejarse = 0.4, distancia = 0.0},
+	tanque = {espera = 1.1, cubrirse = 1.5, lanzar = 0.7, alejarse = 0.5, distancia = 0.0},
+	tirador = {espera = 1.0, cubrirse = 1.0, lanzar = 2.5, alejarse = 1.6, distancia = 340.0},
+	equilibrado = {espera = 1.0, cubrirse = 1.0, lanzar = 1.0, alejarse = 1.0, distancia = 0.0},
+}
+const TIRADORES := ["mago", "tarotista", "bruja", "influencer", "kiosquero"]
+
 var ai_wait := 0.5
 var ai_action := ""
 var ai_action_time := 0.0
+var ai_ultimo := ""              # último golpe que tiró, para no repetirlo tanto
+var estilo := {}
+
+func elegir_estilo():
+	var e := estilo_ia
+	if e == "auto":
+		var id := scene_file_path.get_file().get_basename()
+		if id in TIRADORES:
+			e = "tirador"
+		elif speed >= 250:
+			e = "agresivo"
+		elif max_health >= 125:
+			e = "tanque"
+		else:
+			e = "equilibrado"
+	estilo = ESTILOS[e]
 
 func ai_input(delta: float) -> Dictionary:
 	if opponent == null:
 		return {}
+	if estilo.is_empty():
+		elegir_estilo()
 	var dx := opponent.global_position.x - global_position.x
 	var dist := absf(dx)
 	var toward := signf(dx)
+	var d := dificultad
 	ai_wait -= delta
 
 	if ai_action_time > 0:
@@ -241,21 +288,47 @@ func ai_input(delta: float) -> Dictionary:
 			"guard": return {crouch = true}
 			"retreat": return {direction = -toward}
 
+	# súper: si la tiene llena y está cerca, la usa (más seguido cuanto más difícil)
+	if puede_super() and dist < SUPER_ALCANCE - 30 and randf() < lerpf(0.01, 0.06, d):
+		return {super_golpe = true}
+
+	# castigar: el rival tiró un golpe que no llegó y está terminando el movimiento
+	if opponent.is_attacking and opponent.hit_done and not opponent.lanzando and dist < attack_reach + 30 \
+			and ai_wait < 0.3 and randf() < lerpf(0.05, 0.35, d):
+		ai_wait = randf_range(0.3, 0.6) * ritmo()
+		return golpe_variado()
+
 	# si le están por pegar, a veces se cubre
-	if opponent.is_attacking and dist < 190 and ai_action == "" and randf() < lerpf(0.02, 0.12, dificultad):
+	if opponent.is_attacking and not opponent.hit_done and dist < 190 and ai_action == "" \
+			and randf() < lerpf(0.02, 0.12, d) * estilo.cubrirse:
 		return start_ai("guard", 0.45)
+
+	# antiaéreo: el rival le cae encima de un salto
+	if not opponent.is_on_floor() and dist < 200 and opponent.velocity.y > 0 and ai_wait < 0.4 \
+			and randf() < lerpf(0.03, 0.2, d):
+		ai_wait = 0.5 * ritmo()
+		return {kick = true}
 
 	# si viene un objeto, a veces lo salta
 	for l in get_tree().get_nodes_in_group("lanzables"):
 		if l.dueno == opponent and not l.roto and signf(global_position.x - l.global_position.x) == l.dir \
-				and absf(l.global_position.x - global_position.x) < 260 and randf() < lerpf(0.03, 0.12, dificultad):
+				and absf(l.global_position.x - global_position.x) < 260 and randf() < lerpf(0.03, 0.12, d):
 			return {jump = true}
 
+	var arrinconado: bool = opponent.is_on_wall() or absf(opponent.global_position.x) > 480
+	var ideal: float = estilo.distancia
+
+	# el tirador mantiene distancia: si lo encaran, retrocede (salvo que ya lo tengan contra la pared)
+	if ideal > 0 and dist < ideal - 120 and not is_on_wall() and ai_wait <= 0 and randf() < 0.05 * estilo.alejarse:
+		return start_ai("retreat", 0.4)
+
 	if dist > attack_reach - 15:
-		# de lejos, a veces tira su objeto
-		if ai_wait <= 0 and dist > 300 and puede_lanzar() and randf() < lerpf(0.006, 0.02, dificultad):
+		# de lejos, tira su objeto
+		if ai_wait <= 0 and dist > 280 and puede_lanzar() and randf() < lerpf(0.006, 0.02, d) * estilo.lanzar:
 			ai_wait = randf_range(0.6, 1.1)
 			return {throw = true}
+		if ideal > 0 and dist < ideal:
+			return {}   # ya está a su distancia: espera
 		if ai_wait <= 0 and randf() < 0.01:
 			ai_wait = 0.6
 			return {direction = toward, jump = true}
@@ -268,15 +341,30 @@ func ai_input(delta: float) -> Dictionary:
 		return {}
 	ai_wait = randf_range(0.45, 1.0) * ritmo()
 	var r := randf()
-	if r < 0.4:
-		return {attack = true}
-	elif r < 0.6:
-		return {kick = true}
-	elif r < 0.75:
-		return {special = true}
-	elif r < 0.9:
+	# con el rival contra la pared no se aleja: sigue apretando
+	var p_alejarse: float = 0.0 if arrinconado else 0.1 * estilo.alejarse
+	var p_cubrirse: float = 0.15 * estilo.cubrirse
+	if r < p_alejarse:
+		return start_ai("retreat", 0.35)
+	if r < p_alejarse + p_cubrirse:
 		return start_ai("guard", 0.5)
-	return start_ai("retreat", 0.35)
+	return golpe_variado()
+
+## Elige golpe, patada o especial, sin repetir siempre el mismo.
+func golpe_variado() -> Dictionary:
+	var pesos := {attack = 0.45, kick = 0.33, special = 0.22}
+	if ai_ultimo != "":
+		pesos[ai_ultimo] *= 0.35
+	var total := 0.0
+	for k in pesos: total += pesos[k]
+	var r := randf() * total
+	for k in pesos:
+		r -= pesos[k]
+		if r <= 0:
+			ai_ultimo = k
+			return {k: true}
+	ai_ultimo = "attack"
+	return {attack = true}
 
 ## Multiplica las esperas de la IA: más dificultad, menos espera entre golpes.
 func ritmo() -> float:
@@ -300,6 +388,27 @@ func attack(anim := "attack"):
 	hit_done = false
 	velocity.x = 0
 	sprite.play(anim)
+
+# ---------- súper ----------
+
+func cargar_super(cuanto: float):
+	var antes := super_carga
+	super_carga = clampf(super_carga + cuanto, 0, SUPER_MAX)
+	if super_carga != antes:
+		super_cambio.emit(super_carga)
+
+func puede_super() -> bool:
+	return super_carga >= SUPER_MAX and not is_attacking and not is_crouching and is_on_floor() and can_act
+
+func hacer_super():
+	cargar_super(-SUPER_MAX)
+	en_super = true
+	super_inicio.emit()      # la pelea congela, oscurece y después llama a soltar_super()
+
+## Lo llama la pelea cuando termina la presentación de la súper.
+func soltar_super():
+	attack("special")
+	hit_done = false
 
 func puede_lanzar() -> bool:
 	if lanzable_frames == null or lanzar_espera > 0 or is_attacking or is_crouching or not is_on_floor():
@@ -333,7 +442,7 @@ func _on_frame_changed():
 	if sprite.frame != get(anim + "_hit_frame"):
 		return
 	hit_done = true
-	var reach: float = get(anim + "_reach")
+	var reach: float = SUPER_ALCANCE if en_super and anim == "special" else get(anim + "_reach")
 	if opponent == null or opponent.is_ko or not can_act:
 		return
 	var dx := opponent.global_position.x - global_position.x
@@ -343,12 +452,20 @@ func _on_frame_changed():
 	if absf(dx) > reach or absf(opponent.global_position.y - global_position.y) > 150:
 		return
 	var dmg: int = get(anim + "_damage")
+	var golpe := anim
+	if en_super and anim == "special":
+		dmg = SUPER_DANO
+		golpe = "super"
 	if not is_player:
 		dmg = roundi(dmg * lerpf(0.85, 1.25, dificultad))   # la IA difícil pega más fuerte
-	opponent.take_hit(dmg, facing, anim)
+	var vida_antes: int = opponent.current_health
+	opponent.take_hit(dmg, facing, golpe)
+	if golpe != "super":
+		cargar_super((vida_antes - opponent.current_health) * 1.2 + 1)   # pegar carga la súper
 
 func _on_animation_finished():
 	if String(sprite.animation) in GOLPES:
+		en_super = false
 		if lanzando:   # por si la animación no pasó por el cuadro del golpe
 			soltar_objeto()
 		is_attacking = false
@@ -361,7 +478,9 @@ func take_hit(damage: int, from_dir: float, golpe := "attack"):
 		return
 	var blocked := is_blocking()
 	if blocked:
-		damage = maxi(1, roundi(damage * BLOCK_FACTOR))
+		damage = maxi(1, roundi(damage * (SUPER_BLOQUEO if golpe == "super" else BLOCK_FACTOR)))
+	cargar_super(damage * 0.8 + (2.0 if blocked else 0.0))   # recibir también carga, un poco menos
+	en_super = false
 	current_health = maxi(0, current_health - damage)
 	health_changed.emit(current_health, max_health)
 
@@ -418,6 +537,7 @@ func reset(pos: Vector2):
 	is_attacking = false
 	is_crouching = false
 	stun = 0
+	en_super = false
 	lanzando = false
 	lanzar_espera = 0
 	ai_action_time = 0

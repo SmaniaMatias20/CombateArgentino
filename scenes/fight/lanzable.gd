@@ -68,7 +68,9 @@ func _physics_process(delta: float):
 	var altura: float = rival.global_position.y - global_position.y   # cuánto más arriba del piso va el objeto
 	var alto := ALTO_PARADO * (0.7 if rival.is_crouching else 1.0)
 	if absf(dx) < ALCANCE_X and altura > 0 and altura < alto:
+		var antes: int = rival.current_health
 		rival.take_hit(DANO, dir, "throw")
+		dueno.cargar_super((antes - rival.current_health) * 1.2 + 1)
 		romper()
 
 func romper():

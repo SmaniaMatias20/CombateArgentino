@@ -18,6 +18,10 @@ const BAR_W := 120.0 * ESCALA
 const BAR_H := 12.0 * ESCALA
 
 var bars := {}        # lado -> {fill, lag, x, right}
+var supers := {}      # lado -> {fill, etiqueta, tween}
+const SUPER_W := 150.0
+const SUPER_H := 10.0
+const SUPER_COLOR := Color("f2c418")
 var names := {}
 var wins := {}        # lado -> Array[Panel]
 var portraits := {}
@@ -75,6 +79,30 @@ func make_side(side: String, right: bool):
 	var lag := clip_bar(DANO, x, y, right)
 	var fill := clip_bar(VIDA, x, y, right)
 	bars[side] = {fill = fill, lag = lag, x = x, right = right}
+
+	# barra de súper: debajo del nombre, del lado de adentro (hacia el reloj)
+	var sx := mx + marco_w - SUPER_W if not right else mx
+	var sy := my + 20 * ESCALA + 34
+	var fondo := Panel.new()
+	var est := StyleBoxFlat.new()
+	est.bg_color = Color(0.08, 0.09, 0.14, 0.85)
+	est.border_color = Color("141622")
+	est.set_border_width_all(2)
+	est.set_corner_radius_all(3)
+	fondo.add_theme_stylebox_override("panel", est)
+	fondo.position = Vector2(sx, sy)
+	fondo.size = Vector2(SUPER_W, SUPER_H)
+	add_child(fondo)
+	var relleno := ColorRect.new()
+	relleno.color = SUPER_COLOR.darkened(0.25)
+	relleno.position = Vector2(sx + 2, sy + 2)
+	relleno.size = Vector2(0, SUPER_H - 4)
+	add_child(relleno)
+	var etiqueta := make_label(14, Vector2(sx - 70 if not right else sx + SUPER_W + 4, sy - 7), Vector2(66, 24))
+	etiqueta.text = "SÚPER"
+	etiqueta.modulate = SUPER_COLOR
+	etiqueta.visible = false
+	supers[side] = {fill = relleno, etiqueta = etiqueta, x = sx, right = right, tween = null}
 
 	var n := make_label(20, Vector2(mx, my + 20 * ESCALA + 2), Vector2(marco_w, 28))
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
@@ -174,6 +202,64 @@ func place(clip: Control, b: Dictionary, w: float):
 		tex.position.x = -(BAR_W - w)
 	else:
 		clip.position.x = b.x
+
+func set_super(side: String, valor: float, maximo: float):
+	var sp: Dictionary = supers[side]
+	var w := (SUPER_W - 4) * clampf(valor / maximo, 0, 1)
+	var fill: ColorRect = sp.fill
+	fill.size.x = w
+	if sp.right:
+		fill.position.x = sp.x + 2 + (SUPER_W - 4) - w   # la del rival se llena hacia el centro
+	var llena := valor >= maximo
+	sp.etiqueta.visible = llena
+	if llena and sp.tween == null:
+		# llena: titila entre dorado y blanco
+		var t := create_tween().set_loops()
+		t.tween_property(fill, "color", Color.WHITE, 0.25)
+		t.tween_property(fill, "color", SUPER_COLOR, 0.25)
+		sp.tween = t
+	elif not llena and sp.tween != null:
+		sp.tween.kill()
+		sp.tween = null
+		fill.color = SUPER_COLOR.darkened(0.25)
+
+## Cartel de la súper: retrato grande que entra de costado, franja dorada y el nombre.
+func show_super(side: String, nombre: String):
+	var right: bool = side != "p1"
+	var raiz := Control.new()
+	add_child(raiz)
+	var franja := ColorRect.new()
+	franja.color = Color(0.95, 0.76, 0.1, 0.9)
+	franja.size = Vector2(1400, 150)
+	franja.position = Vector2(-120, 250)
+	franja.rotation = deg_to_rad(-6)
+	raiz.add_child(franja)
+	var cara := TextureRect.new()
+	cara.texture = portraits[side].texture
+	cara.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	cara.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	cara.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	cara.size = Vector2(250, 250)
+	cara.flip_h = right
+	var cx := 860.0 if right else 40.0
+	cara.position = Vector2(cx + (300 if right else -300), 180)
+	raiz.add_child(cara)
+	var txt := make_label(64, Vector2(0, 0), Vector2(1152, 80))
+	txt.text = "¡SÚPER!"
+	txt.add_theme_color_override("font_color", Color.WHITE)
+	txt.position = Vector2(0, 248)
+	txt.reparent(raiz)
+	var n := make_label(26, Vector2(0, 0), Vector2(1152, 34))
+	n.text = nombre.to_upper()
+	n.position = Vector2(0, 322)
+	n.reparent(raiz)
+	raiz.modulate.a = 0
+	var t := create_tween()
+	t.tween_property(raiz, "modulate:a", 1.0, 0.08)
+	t.parallel().tween_property(cara, "position:x", cx, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_interval(0.5)
+	t.tween_property(raiz, "modulate:a", 0.0, 0.15)
+	t.tween_callback(raiz.queue_free)
 
 func set_wins(side: String, count: int):
 	for i in wins[side].size():

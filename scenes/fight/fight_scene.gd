@@ -38,6 +38,7 @@ var player
 var enemy
 var hud
 var pausa
+var congelado := false     # durante la presentación de la súper
 var estado := Estado.PRESENTACION
 var round_num := 0
 var wins := {p1 = 0, cpu = 0}
@@ -70,6 +71,10 @@ func _ready():
 	for f in [player, enemy]:
 		f.salto.connect(func(pos): efecto("polvo", pos, 0.45))
 		f.aterrizo.connect(func(pos): efecto("polvo", pos, 0.6))
+	player.super_cambio.connect(func(v): hud.set_super("p1", v, player.SUPER_MAX))
+	enemy.super_cambio.connect(func(v): hud.set_super("cpu", v, enemy.SUPER_MAX))
+	player.super_inicio.connect(on_super.bind(player))
+	enemy.super_inicio.connect(on_super.bind(enemy))
 	player.golpeado.connect(on_golpe)
 	enemy.golpeado.connect(on_golpe)
 	camara = stage.get_node_or_null("camera")
@@ -88,7 +93,7 @@ func _process(delta):
 	player.update_facing(enemy.global_position)
 	enemy.update_facing(player.global_position)
 
-	if estado == Estado.PELEA:
+	if estado == Estado.PELEA and not congelado:
 		time_left -= delta
 		hud.set_time(maxi(0, ceili(time_left)))
 		if time_left <= 0:
@@ -108,6 +113,41 @@ func _unhandled_input(event):
 			get_tree().change_scene_to_file(Partida.TORRE_SCENE)
 		else:
 			get_tree().reload_current_scene()   # revancha (en la torre: reintentar el mismo piso)
+
+# ---------- súper ----------
+
+## Congela a los dos, oscurece el escenario, muestra el cartel y después larga el golpe.
+func on_super(f):
+	var otro = enemy if f == player else player
+	congelado = true
+	for x in [player, enemy]:
+		x.set_physics_process(false)
+		x.sprite.pause()
+	f.sprite.play("special")
+	f.sprite.pause()
+	f.sprite.frame = 0
+	var oscuro := ColorRect.new()
+	oscuro.color = Color(0.02, 0.02, 0.08, 0)
+	oscuro.size = Vector2(4000, 3000)
+	oscuro.position = Vector2(-2000, -1500)
+	stage.add_child(oscuro)   # encima del fondo, debajo de los luchadores
+	create_tween().tween_property(oscuro, "color:a", 0.7, 0.12)
+	efecto("anillo_violeta", f.global_position + Vector2(0, -120), 1.6)
+	efecto("estrella_azul", f.global_position + Vector2(0, -120), 1.2)
+	hud.show_super("p1" if f == player else "cpu", f.fighter_name)
+	sacudida = 5.0
+	await wait(0.85)
+	var t := create_tween()
+	t.tween_property(oscuro, "color:a", 0.0, 0.25)
+	t.tween_callback(oscuro.queue_free)
+	for x in [player, enemy]:
+		x.set_physics_process(true)
+		x.sprite.play()
+	congelado = false
+	if f.can_act and not f.is_ko:
+		f.soltar_super()
+	else:
+		f.en_super = false
 
 # ---------- impactos ----------
 
@@ -149,11 +189,18 @@ func on_golpe(punto: Vector2, golpe: String, bloqueado: bool, ko: bool):
 				efecto("fuego", punto, 0.9)
 			"throw":
 				efecto("fuego", punto, 0.7)
+			"super":
+				efecto("anillo_violeta", punto, 1.5)
+				efecto("fuego", punto, 1.6)
+				efecto("lineas", punto, 1.3)
 			_:
 				efecto("lineas", punto, 0.75)
 				efecto("fuego", punto, 0.4)
 
 	var tipo := "bloqueo" if bloqueado else ("fuerte" if fuerte else "normal")
+	if golpe == "super" and not bloqueado:
+		tipo = "fuerte"
+		sacudida = SACUDIDA.ko
 	sacudida = maxf(sacudida, SACUDIDA.ko if ko else SACUDIDA[tipo])
 	if not ko:   # el K.O. ya tiene su cámara lenta
 		congelar(HITSTOP[tipo])
