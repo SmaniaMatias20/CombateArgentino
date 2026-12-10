@@ -81,9 +81,29 @@ def figuras(rgb, y0, y1, cuadros=0):
         cx = (cajas[i][1].start + cajas[i][1].stop) / 2
         mejor = min(range(len(grupos)), key=lambda k: max(0, rango(grupos[k])[0] - cx, cx - rango(grupos[k])[1]))
         grupos[mejor].append(i)
+    # menos cuerpos que cuadros: dos figuras pegadas; se parte la más ancha por la columna con menos dibujo
+    cortes = [(None, None)] * len(grupos)
+    cuenta = op.sum(0)
+    def efectivo(i):
+        a_, b_ = rango(grupos[i])
+        lo, hi = cortes[i]
+        return (a_ if lo is None else max(a_, lo)), (b_ if hi is None else min(b_, hi))
+
+    while cuadros and len(grupos) < cuadros:
+        k = max(range(len(grupos)), key=lambda i: efectivo(i)[1] - efectivo(i)[0])
+        a_, b_ = efectivo(k)
+        m0, m1 = a_ + (b_ - a_) // 4, b_ - (b_ - a_) // 4
+        c = m0 + int(np.argmin(cuenta[m0:m1]))
+        lo, hi = cortes[k]
+        grupos[k:k + 1] = [grupos[k], list(grupos[k])]
+        cortes[k:k + 1] = [(lo, c), (c, hi)]
     out = []
-    for g in grupos:
+    for g, (clo, chi) in zip(grupos, cortes):
         x0, x1 = rango(g)
+        if clo is not None:
+            x0 = max(x0, clo)
+        if chi is not None:
+            x1 = min(x1, chi)
         ys0 = min(cajas[i][0].start for i in g)
         ys1 = max(cajas[i][0].stop for i in g)
         sub = banda[ys0:ys1, x0:x1].copy()
