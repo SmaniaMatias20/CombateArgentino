@@ -22,6 +22,10 @@ const STAGE_NAMES := {
 	"estacion": "Estación de Servicio",
 	"cordoba": "Sierras de Córdoba",
 	"bombonera": "La Bombonera",
+	"mendoza": "Mendoza",
+	"rosario": "Rosario",
+	"talampaya": "Talampaya, La Rioja",
+	"entre_rios": "Entre Ríos",
 }
 
 ## [{id, scene, name, frames}] de todos los luchadores (cada carpeta con <id>/<id>.tscn, menos base).
