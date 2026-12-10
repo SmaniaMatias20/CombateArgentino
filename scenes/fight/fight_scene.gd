@@ -11,15 +11,20 @@ extends Node2D
 
 const STAGES_DIR := "res://scenes/fight/stages/"
 const HUD := preload("res://scenes/fight/hud.gd")
-const FX_FUEGO := preload("res://assets/fx/impacto_fuego.png")      # 7 cuadros de 64x64
-const FX_BLOQUEO := preload("res://assets/fx/impacto_bloqueo.png")
+## Efectos de golpe: tiras de 9 cuadros de 176x176 en assets/fx/.
+const FX_DIR := "res://assets/fx/"
+const FX_LISTA := ["fuego", "corte_azul", "salpicadura", "polvo", "lineas", "estrella_azul",
+	"anillo_violeta", "piedras", "estrellas_mareo", "grieta"]
+## Los que brillan se dibujan sumando luz (el negro desaparece y el brillo se ve mejor).
+const FX_BRILLO := ["fuego", "corte_azul", "lineas", "estrella_azul", "anillo_violeta", "estrellas_mareo"]
 
 # Congelado al conectar un golpe (segundos reales) y sacudida de cámara (píxeles).
 const HITSTOP := {normal = 0.06, fuerte = 0.11, bloqueo = 0.035}
 const SACUDIDA := {normal = 4.0, fuerte = 9.0, bloqueo = 1.5, ko = 16.0}
 const HITSTOP_ESCALA := 0.02
 
-var fx_frames := {}        # "fuego"/"bloqueo" -> SpriteFrames
+var fx_frames := {}        # nombre -> SpriteFrames
+var fx_suma: CanvasItemMaterial
 var camara: Camera2D
 var sacudida := 0.0        # fuerza actual; baja sola
 var hitstop_hasta := 0     # ms (reloj real) en que termina el congelado
@@ -57,7 +62,10 @@ func _ready():
 	player.golpeado.connect(on_golpe)
 	enemy.golpeado.connect(on_golpe)
 	camara = stage.get_node_or_null("camera")
-	fx_frames = {fuego = armar_fx(FX_FUEGO), bloqueo = armar_fx(FX_BLOQUEO)}
+	fx_suma = CanvasItemMaterial.new()
+	fx_suma.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	for n in FX_LISTA:
+		fx_frames[n] = armar_fx(load(FX_DIR + n + ".png"))
 	player.knocked_out.connect(on_ko)
 	enemy.knocked_out.connect(on_ko)
 	start_round()
@@ -92,33 +100,69 @@ func _unhandled_input(event):
 func armar_fx(sheet: Texture2D) -> SpriteFrames:
 	var sf := SpriteFrames.new()
 	sf.set_animation_loop("default", false)
-	sf.set_animation_speed("default", 16)
-	for i in sheet.get_width() / 64:
+	sf.set_animation_speed("default", 24)
+	var lado := sheet.get_height()
+	for i in sheet.get_width() / lado:
 		var at := AtlasTexture.new()
 		at.atlas = sheet
-		at.region = Rect2(i * 64, 0, 64, 64)
+		at.region = Rect2(i * lado, 0, lado, lado)
 		sf.add_frame("default", at)
 	return sf
 
-func on_golpe(punto: Vector2, bloqueado: bool, fuerte: bool, ko: bool):
-	var tipo := "bloqueo" if bloqueado else ("fuerte" if fuerte else "normal")
-	# chispa: fuego si entró, celeste si se cubrió; más grande en golpes fuertes y en el K.O.
-	var fx := AnimatedSprite2D.new()
-	fx.sprite_frames = fx_frames.bloqueo if bloqueado else fx_frames.fuego
-	fx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	fx.global_position = punto
-	fx.z_index = 50
-	var tam := 1.6 if bloqueado else (3.4 if ko else (2.6 if fuerte else 2.0))
-	fx.scale = Vector2(tam, tam)
-	fx.rotation = randi() % 4 * PI / 2     # así no se ve siempre igual
-	fx.flip_h = randf() < 0.5
-	add_child(fx)
-	fx.play()
-	fx.animation_finished.connect(fx.queue_free)
+func on_golpe(punto: Vector2, golpe: String, bloqueado: bool, ko: bool):
+	var fuerte := golpe != "attack"
+	if bloqueado:
+		efecto("estrella_azul", punto, 0.7)
+	elif ko:
+		efecto("fuego", punto, 1.5)
+		efecto("lineas", punto, 1.3)
+		# el piso: los pies del que sigue parado (el que quedó K.O. puede estar volando)
+		var parado = player if not player.is_ko else enemy
+		var piso := Vector2(punto.x, parado.global_position.y)
+		efecto("grieta", piso, 1.2)
+		efecto("polvo", piso, 1.0)
+		# estrellitas de mareo cuando ya está en el piso
+		get_tree().create_timer(0.9, true, false, true).timeout.connect(func():
+			var caido = enemy if enemy.is_ko else player
+			efecto("estrellas_mareo", caido.global_position + Vector2(0, -45), 0.8))
+	else:
+		match golpe:
+			"kick":
+				efecto("corte_azul", punto, 0.9)
+				efecto("fuego", punto, 0.6)
+			"special":
+				efecto("anillo_violeta", punto, 1.1)
+				efecto("fuego", punto, 0.9)
+			_:
+				efecto("lineas", punto, 0.75)
+				efecto("fuego", punto, 0.4)
 
+	var tipo := "bloqueo" if bloqueado else ("fuerte" if fuerte else "normal")
 	sacudida = maxf(sacudida, SACUDIDA.ko if ko else SACUDIDA[tipo])
 	if not ko:   # el K.O. ya tiene su cámara lenta
 		congelar(HITSTOP[tipo])
+
+func efecto(nombre: String, pos: Vector2, tam: float):
+	var fx := AnimatedSprite2D.new()
+	fx.sprite_frames = fx_frames[nombre]
+	fx.global_position = pos
+	fx.z_index = 50
+	fx.scale = Vector2(tam, tam)
+	# los efectos que tienen dirección miran hacia donde va el golpe; los demás se espejan al azar
+	if nombre in ["corte_azul", "lineas", "salpicadura"]:
+		var golpeado_izq: bool = pos.x < (player.global_position.x + enemy.global_position.x) / 2
+		fx.flip_h = golpeado_izq
+	elif not nombre in ["polvo", "piedras", "grieta", "estrellas_mareo"]:
+		fx.flip_h = randf() < 0.5
+	if nombre in ["polvo", "piedras", "grieta"]:
+		fx.offset = Vector2(0, -84)   # vienen apoyados abajo del cuadro: que toquen el piso
+	if nombre in FX_BRILLO:
+		fx.material = fx_suma
+	if nombre == "estrellas_mareo":
+		fx.speed_scale = 0.45   # que las estrellitas giren un rato
+	add_child(fx)
+	fx.play()
+	fx.animation_finished.connect(fx.queue_free)
 
 ## Frena el juego un instante para que el golpe "pese". Usa tiempo real.
 func congelar(segundos: float):

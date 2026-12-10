@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ol8tbq4w22v2"
-path="res://.godot/imported/impacto_bloqueo.png-e2fb97dbcc37e464675519fd541abbfd.ctex"
+uid="uid://28vb6d8b0rir"
+path="res://.godot/imported/estrella_azul.png-4d46d0871ea14dfe01708d468f969cef.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/fx/impacto_bloqueo.png"
-dest_files=["res://.godot/imported/impacto_bloqueo.png-e2fb97dbcc37e464675519fd541abbfd.ctex"]
+source_file="res://assets/fx/estrella_azul.png"
+dest_files=["res://.godot/imported/estrella_azul.png-4d46d0871ea14dfe01708d468f969cef.ctex"]
 
 [params]
 

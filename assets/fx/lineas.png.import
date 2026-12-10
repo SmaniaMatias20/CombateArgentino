@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c32p81pdj0f5"
-path="res://.godot/imported/impacto_fuego.png-2e654d51cf85814c5781e11cb56b1d59.ctex"
+uid="uid://dd2n0oebhgjj7"
+path="res://.godot/imported/lineas.png-9daafc44f0e2b9a71ad3a84d590a6699.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/fx/impacto_fuego.png"
-dest_files=["res://.godot/imported/impacto_fuego.png-2e654d51cf85814c5781e11cb56b1d59.ctex"]
+source_file="res://assets/fx/lineas.png"
+dest_files=["res://.godot/imported/lineas.png-9daafc44f0e2b9a71ad3a84d590a6699.ctex"]
 
 [params]
 

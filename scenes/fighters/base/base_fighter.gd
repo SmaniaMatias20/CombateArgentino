@@ -3,8 +3,8 @@ extends CharacterBody2D
 
 signal health_changed(current: int, maximum: int)
 signal knocked_out
-## Recibió un golpe: dónde conectó, si se cubrió, si fue fuerte (patada/especial) y si lo dejó K.O.
-signal golpeado(punto: Vector2, bloqueado: bool, fuerte: bool, ko: bool)
+## Recibió un golpe: dónde conectó, con qué ("attack", "kick", "special"), si se cubrió y si lo dejó K.O.
+signal golpeado(punto: Vector2, golpe: String, bloqueado: bool, ko: bool)
 
 @export var fighter_name: String = "Base"
 @export var speed: int = 250
@@ -257,7 +257,7 @@ func _on_frame_changed():
 	var dmg: int = get(anim + "_damage")
 	if not is_player:
 		dmg = roundi(dmg * lerpf(0.85, 1.25, dificultad))   # la IA difícil pega más fuerte
-	opponent.take_hit(dmg, facing)
+	opponent.take_hit(dmg, facing, anim)
 
 func _on_animation_finished():
 	if String(sprite.animation) in GOLPES:
@@ -266,7 +266,7 @@ func _on_animation_finished():
 func is_blocking() -> bool:
 	return can_act and is_on_floor() and not is_attacking and (is_crouching or holding_back)
 
-func take_hit(damage: int, from_dir: float):
+func take_hit(damage: int, from_dir: float, golpe := "attack"):
 	if is_ko:
 		return
 	var blocked := is_blocking()
@@ -280,7 +280,7 @@ func take_hit(damage: int, from_dir: float):
 	flash(Color(0.6, 0.8, 1) if blocked else Color(1, 0.35, 0.35))
 	# punto de contacto: a la altura del pecho (o de la cabeza si está agachado), del lado del golpe
 	var punto := global_position + Vector2(-from_dir * 28, -70 if is_crouching else -125)
-	golpeado.emit(punto, blocked, damage >= 11, current_health == 0)
+	golpeado.emit(punto, golpe, blocked, current_health == 0)
 
 	if current_health == 0:
 		knock_out(from_dir)
