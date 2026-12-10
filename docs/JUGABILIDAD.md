@@ -1,0 +1,109 @@
+# Jugabilidad: reglas y números
+
+Todos los números están en el código y se pueden ajustar. Al lado de cada sección figura el archivo y la constante.
+
+## Golpes básicos (`scenes/fighters/base/base_fighter.gd`)
+
+| Golpe | Daño | Alcance | Notas |
+|---|---|---|---|
+| Golpe (J) | 8 | 125 px | El más rápido |
+| Patada (L) | 11 | 145 px | |
+| Especial (K) | 15 | 165 px | Solo desde el piso |
+
+Esos son los valores por defecto. Cada luchador puede cambiarlos en su `.tscn` (`attack_damage`, `kick_reach`, etc.) y define en qué cuadro de la animación conecta el golpe (`attack_hit_frame`, `kick_hit_frame`, `special_hit_frame`).
+
+- **Aturdido al recibir un golpe:** 0,35 s (`HITSTUN`).
+- **Bloqueo:** agachado, o caminando hacia atrás estando de pie. Pasa el 20 % del daño (`BLOCK_FACTOR`).
+- **Empujón:** 320 px/s al recibir (`KNOCKBACK`); menos si estaba bloqueando o si está en pleno combo.
+- **Contra la PC**, la IA pega entre 0,85 y 1,25 veces su daño según la dificultad.
+
+## Combos
+
+Si un golpe **conecta** (aunque el rival se cubra), se puede **cancelar** en uno de más arriba en la cadena:
+
+**golpe → patada → especial → súper** (la súper solo si la barra está llena)
+
+- Al cancelar, el luchador da un pasito hacia el rival y el rival sigue aturdido hasta que llegue el golpe, así el combo no se corta solo.
+- Cada golpe del combo pega un 12 % menos que el anterior, con un mínimo del 40 % (`COMBO_BAJA`, `COMBO_MIN`).
+- En pantalla aparece "2 GOLPES", "3 GOLPES"… del lado del que pega.
+- La IA también encadena combos, más seguido cuanto más difícil.
+
+## Barra de súper
+
+- **Carga:** pegar suma 1,2 por punto de daño + 1; recibir suma 0,8 por punto de daño (+2 si se cubrió). Máximo 100.
+- La carga se mantiene entre rounds.
+- **Usarla (O):** con la barra llena, desde el piso. Se congela la pelea, se oscurece el escenario y aparece el cartel con el retrato.
+- **Golpe:** 30 de daño, alcance 260 px. Bloqueada igual saca el 35 % (`SUPER_DANO`, `SUPER_ALCANCE`, `SUPER_BLOQUEO`).
+
+## Objetos lanzables (`scenes/fight/lanzable.gd`)
+
+- Cada luchador tira el suyo (I). 10 de daño, 560 px/s, sale a la altura del pecho.
+- Uno por vez en pantalla y uno cada 2,2 s (`LANZAR_ESPERA` en el luchador base).
+- Se bloquea como un golpe, se esquiva saltando, y dos objetos que se cruzan se rompen.
+- Pegar con el objeto también carga la súper.
+
+## IA (`ai_input` en `base_fighter.gd`)
+
+Cada luchador tiene un estilo, que sale de sus números o se fuerza en el Inspector con `estilo_ia`:
+
+| Estilo | Quiénes (automático) | Cómo pelea |
+|---|---|---|
+| Agresivo | velocidad ≥ 250 | Siempre encima, casi no retrocede |
+| Tanque | vida ≥ 125 | Se cubre más y castiga |
+| Tirador | Mago, Tarotista, Bruja, Influencer, Kiosquero | Mantiene distancia y tira su objeto seguido |
+| Equilibrado | el resto | Un poco de todo |
+
+Todos: castigan golpes errados, pegan patada si les caés de un salto, saltan objetos, no repiten siempre el mismo golpe, no sueltan al rival contra la pared y usan la súper cerca. La **dificultad** (0 a 1) acelera las reacciones y sube todas esas probabilidades.
+
+## Dificultad, tiempo y rounds (Opciones)
+
+| Opción | Valores | De fábrica |
+|---|---|---|
+| Dificultad contra la PC | Fácil (0,15), Normal (0,4), Difícil (0,7), Imposible (1,0) | Normal |
+| Tiempo por round | 30, 45, 60, 99 s o sin límite (∞) | 60 |
+| Rounds para ganar | 1, 2 o 3 | 2 |
+| Pantalla completa | Sí / No | No |
+
+Se guardan en `user://combate_argentino.cfg` (en Windows: `%APPDATA%\Godot\app_userdata\Combate Argentino`).
+
+## La Torre
+
+- 8 rivales al azar sin repetir, cada uno con su escenario.
+- La dificultad sube de 0,25 (piso 1) a 1,0 (jefe).
+- El último piso es el **jefe final**: un luchador con 50 % más de vida (falta un sprite propio).
+- Si perdés, reintentás el mismo piso.
+- Al ganar se muestra el **final** de tu luchador (`data/finales.json`).
+
+## Progreso y desbloqueos
+
+| Logro | Destraba |
+|---|---|
+| Ganar la torre con un luchador | Su **traje alternativo** (tecla C en la selección) y una ★ en su casilla |
+| Ganar la torre con 5 luchadores distintos | El escenario secreto **Obelisco de noche** |
+
+El traje alternativo es un cambio de color automático (`traje_alt.gdshader`): rota el tono de la ropa y deja igual piel, pelo y cuero.
+
+## Práctica
+
+Sin reloj ni K.O.: la vida se rellena si no recibís golpes por 1,2 s. La súper está siempre llena. Con **1** el rival se queda quieto, con **2** se cubre siempre y con **3** pelea.
+
+## Clima por escenario (`scenes/fight/clima.gd`)
+
+Es solo visual. Cada pelea sortea según la tabla `POR_ESCENARIO`:
+
+| Escenario | Clima |
+|---|---|
+| Iguazú | Tormenta (60 %) o lluvia (40 %) |
+| Bariloche | Nieve siempre |
+| Perito Moreno | Ventisca o nieve |
+| Mar del Plata | Llovizna (50 %), lluvia (15 %) |
+| Purmamarca, Talampaya | Viento con polvo (70–80 %) |
+| Mendoza | Viento zonda (30 %) |
+| Córdoba | Granizo (35 %), tormenta (15 %) |
+| Rosario, Entre Ríos | Lluvia (30 %), tormenta (10–15 %) |
+| Obelisco, Caminito, Casa Rosada, Bombonera, Villa 31 | A veces lluvia, tormenta o llovizna |
+| Boliche, Hospital, Estación, Retiro | Siempre seco |
+
+## Tamaños
+
+Petisos (180–190 px): Abuela, Trapito, Maestra, Tío Borracho. Normales: 218 px. Altos (236–245): Rockero, Gendarme, Gaucho, Guardavidas, Drag. Grandotes (250–262): Plomero, Colectivero, Gordo Compu, Parrillero, Patovica. La colisión de cada uno acompaña su tamaño, y las chispas, objetos y globos se ubican según su altura. La tabla está en `tools/aplicar_tamanos.py`.
