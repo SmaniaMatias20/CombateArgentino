@@ -229,11 +229,55 @@ def _sin_verde(img):
                 px[x, y] = (r, max(r, b), b, int(255 * (90 - d) / 65))
             elif d > 0:
                 px[x, y] = (r, max(r, b), b, a)
+    # líneas finitas que tocan los pies: renglón casi lleno con renglones bastante más vacíos 4 px arriba y abajo
+    lleno = [sum(1 for x in range(0, w, 2) if px[x, y][3] > 40) / (w / 2) for y in range(h)]
+    for y in range(4, h - 4):
+        if lleno[y] > 0.6 and lleno[y - 4] < lleno[y] / 2 and lleno[y + 4] < lleno[y] / 2:
+            for yy in (y - 1, y, y + 1):
+                for x in range(w):
+                    px[x, yy] = (0, 0, 0, 0)
     # líneas que separan las filas: renglones opacos de punta a punta
     for y in range(h):
         if sum(1 for x in range(0, w, 4) if px[x, y][3] > 40) > w / 4 * 0.95:
             for x in range(w):
                 px[x, y] = (0, 0, 0, 0)
+    # líneas de recuadros con huecos o algo transparentes: tramos opacos larguísimos (ninguna figura es tan ancha)
+    for y in range(h):
+        x = 0
+        while x < w:
+            if px[x, y][3] <= 40:
+                x += 1
+                continue
+            fin, hueco = x, 0
+            while fin + 1 < w and hueco <= 3:
+                fin += 1
+                hueco = 0 if px[fin, y][3] > 40 else hueco + 1
+            if fin - x > w * 0.4:
+                for i in range(x, fin + 1):
+                    px[i, y] = (0, 0, 0, 0)
+            x = fin + 1
+    # restos de línea pegados a los pies: tramos largos y finitos (nada opaco 3 px arriba ni abajo)
+    def opaco(x, y, a=40):
+        return 0 <= y < h and px[x, y][3] > a
+    def fino(x, y):
+        return opaco(x, y, 10) and not opaco(x, y - 3) and not opaco(x, y + 3)
+    borrar = []
+    for y in range(h):
+        x = 0
+        while x < w:
+            if not fino(x, y):
+                x += 1
+                continue
+            fin, ultimo = x, x
+            while fin + 1 < w and fin - ultimo <= 3:
+                fin += 1
+                if fino(fin, y):
+                    ultimo = fin
+            if ultimo - x >= 60:
+                borrar += [(i, y) for i in range(x, ultimo + 1) if fino(i, y)]
+            x = ultimo + 1
+    for x, y in borrar:
+        px[x, y] = (0, 0, 0, 0)
     return img
 
 
@@ -255,6 +299,11 @@ def figuras_croma(img, filas):
         for g in grupos:
             if len(g) > 1500 or len(g) < 12:
                 continue
+            gy = [p[1] for p in g]
+            gx = [p[0] for p in g]
+            if max(gy) - min(gy) <= 4 and max(gx) - min(gx) >= 20:
+                continue   # pedazo de línea separadora
+
             cx = sum(p[0] for p in g) / len(g)
             cy = sum(p[1] for p in g) / len(g)
             if not y0 <= cy < y1:

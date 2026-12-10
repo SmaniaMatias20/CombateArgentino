@@ -1,0 +1,228 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://oblh4hmuf6vy" path="res://scenes/fighters/base/base_fighter.gd" id="1_base"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/idle/1.png" id="2_idle1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/idle/2.png" id="3_idle2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/walk/1.png" id="4_walk1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/walk/2.png" id="5_walk2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/walk/3.png" id="6_walk3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/walk/4.png" id="7_walk4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/crouch/1.png" id="8_crouch1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/crouch/2.png" id="9_crouch2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/jump/1.png" id="10_jump1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/special/1.png" id="11_special1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/special/2.png" id="12_special2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/special/3.png" id="13_special3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/special/4.png" id="14_special4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/special/5.png" id="15_special5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/special/6.png" id="16_special6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/special/7.png" id="17_special7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/block/1.png" id="18_block1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/attack/1.png" id="19_attack1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/attack/2.png" id="20_attack2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/attack/3.png" id="21_attack3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/attack/4.png" id="22_attack4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/kick/1.png" id="23_kick1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/kick/2.png" id="24_kick2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/kick/3.png" id="25_kick3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/kick/4.png" id="26_kick4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/kick/5.png" id="27_kick5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/hurt/1.png" id="28_hurt1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/hurt/2.png" id="29_hurt2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/hurt/3.png" id="30_hurt3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/ko/1.png" id="31_ko1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/ko/2.png" id="32_ko2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/ko/3.png" id="33_ko3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/ko/4.png" id="34_ko4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/ko/5.png" id="35_ko5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/ko/6.png" id="36_ko6"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_1"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_idle1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_idle2")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 3.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_walk1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_walk2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_walk3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_walk4")
+}],
+"loop": true,
+"name": &"walk",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("8_crouch1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_crouch2")
+}],
+"loop": false,
+"name": &"crouch",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("10_jump1")
+}],
+"loop": false,
+"name": &"jump",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("11_special1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("12_special2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("13_special3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("14_special4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("15_special5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("16_special6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("17_special7")
+}],
+"loop": false,
+"name": &"special",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("18_block1")
+}],
+"loop": false,
+"name": &"block",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("19_attack1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("20_attack2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("21_attack3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("22_attack4")
+}],
+"loop": false,
+"name": &"attack",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("23_kick1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("24_kick2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("25_kick3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("26_kick4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("27_kick5")
+}],
+"loop": false,
+"name": &"kick",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("28_hurt1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("29_hurt2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("30_hurt3")
+}],
+"loop": false,
+"name": &"hurt",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("31_ko1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("32_ko2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("33_ko3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("34_ko4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("35_ko5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("36_ko6")
+}],
+"loop": false,
+"name": &"ko",
+"speed": 9.0
+}]
+
+[sub_resource type="RectangleShape2D" id="Shape_standard"]
+size = Vector2(56, 216)
+
+[sub_resource type="RectangleShape2D" id="Shape_crouch"]
+size = Vector2(72, 152)
+
+[node name="enfermera" type="CharacterBody2D"]
+script = ExtResource("1_base")
+fighter_name = "La Enfermera"
+speed = 230
+jump_force = -520
+max_health = 105
+attack_hit_frame = 1
+kick_hit_frame = 2
+special_hit_frame = 3
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+texture_filter = 2
+scale = Vector2(1.02, 1.02)
+sprite_frames = SubResource("SpriteFrames_1")
+animation = &"idle"
+offset = Vector2(0, -115)
+
+[node name="collision_standard" type="CollisionShape2D" parent="."]
+position = Vector2(0, -108)
+shape = SubResource("Shape_standard")
+
+[node name="collision_crouch" type="CollisionShape2D" parent="."]
+position = Vector2(0, -76)
+shape = SubResource("Shape_crouch")
+disabled = true

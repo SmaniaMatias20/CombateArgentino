@@ -2,8 +2,13 @@ extends Control
 ## Pantalla de selección: 1) tu luchador, 2) el rival, 3) el escenario.
 ## Flechas para moverse, Enter/Espacio/J para elegir, Esc/K para volver, R elige al azar.
 
-const COLS := 5
-const CELL := Vector2(104, 132)
+## Columnas de la grilla: las que hagan falta para 3 filas (entre 5 y 7; si no alcanza, cuarta fila).
+var COLS := 5
+## Tamaño de cada casilla: se achica si hacen falta muchas columnas, para no pisar los retratos grandes.
+var CELL := Vector2(104, 132)
+const GRID_MAX_W := 640.0
+## Filas que se ven a la vez; si hay más, la grilla se desplaza con el cursor.
+const VIS_ROWS := 4
 const GAP := 8
 const P1_COLOR := Color("4aa3ff")
 const CPU_COLOR := Color("ff5a4a")
@@ -20,7 +25,11 @@ var stage_idx := 0
 
 var title: Label
 var hint: Label
-var grid_root: Control
+var grid_root: Control     # se mueve para desplazar la grilla
+var grid_clip: Control     # recorta lo que queda fuera de las filas visibles
+var scroll_row := 0
+var arrow_up: Label
+var arrow_down: Label
 var cells: Array[Panel] = []
 var stage_root: Control
 var stage_tex: TextureRect
@@ -54,11 +63,23 @@ func build_ui():
 	hint.modulate = Color(1, 1, 1, 0.6)
 
 	# grilla de retratos
-	grid_root = Control.new()
-	var rows := ceili(fighters.size() / float(COLS))
+	COLS = clampi(ceili(fighters.size() / 3.0), 5, 7)   # más de 21: cuarta fila
+	var k := minf(1.0, (GRID_MAX_W - (COLS - 1) * GAP) / (COLS * 104.0))
+	CELL = (Vector2(104, 132) * k).floor()
+	var rows := mini(ceili(fighters.size() / float(COLS)), VIS_ROWS)
 	var w := COLS * CELL.x + (COLS - 1) * GAP
-	grid_root.position = Vector2((1152 - w) / 2.0, 330 - (rows * (CELL.y + GAP)) / 2.0 + 60)
-	add_child(grid_root)
+	grid_clip = Control.new()
+	grid_clip.clip_contents = true
+	grid_clip.position = Vector2((1152 - w) / 2.0, (390.0 if rows <= 3 else 372.0) - (rows * (CELL.y + GAP)) / 2.0)
+	grid_clip.size = Vector2(w, rows * (CELL.y + GAP) - GAP)
+	add_child(grid_clip)
+	grid_root = Control.new()
+	grid_clip.add_child(grid_root)
+	# flechas al costado derecho: avisan que hay más filas arriba o abajo
+	arrow_up = label("▲", 18, grid_clip.position + Vector2(w + 6, 0), Vector2(22, 22))
+	arrow_down = label("▼", 18, grid_clip.position + Vector2(w + 6, grid_clip.size.y - 22), Vector2(22, 22))
+	add_child(arrow_up)
+	add_child(arrow_down)
 	for i in fighters.size():
 		var f: Dictionary = fighters[i]
 		var cell := Panel.new()
@@ -73,7 +94,14 @@ func build_ui():
 		face.position = Vector2(4, 4)
 		face.size = CELL - Vector2(8, 28)
 		cell.add_child(face)
-		var n := label(f.name, 12, Vector2(0, CELL.y - 24), Vector2(CELL.x, 20))
+		# nombres largos: letra más chica hasta que entren en la casilla
+		var fs := 12 if k >= 1.0 else 10
+		var font := cell.get_theme_font("font", "Label")
+		while fs > 7 and font.get_string_size(f.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 6 > CELL.x:
+			fs -= 1
+		var n := label(f.name, fs, Vector2(0, CELL.y - 24), Vector2(CELL.x, 20))
+		n.clip_text = true   # así el ancho no depende de la letra que tenía al crearse
+		n.set_deferred("size", Vector2(CELL.x, 20))   # el mínimo se recalcula recién al cuadro siguiente
 		cell.add_child(n)
 		cells.append(cell)
 
@@ -117,12 +145,12 @@ func label(text: String, size: int, pos: Vector2, box_size: Vector2) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.position = pos
-	l.size = box_size
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_outline_color", Color.BLACK)
 	l.add_theme_constant_override("outline_size", 4 if size > 14 else 2)
+	l.size = box_size
 	return l
 
 func box(fill: Color, border: Color, width: int) -> StyleBoxFlat:
@@ -146,7 +174,14 @@ func portrait(f: Dictionary) -> Texture2D:
 
 func refresh():
 	var eligiendo_escenario := paso == Paso.ESCENARIO
-	grid_root.visible = not eligiendo_escenario
+	grid_clip.visible = not eligiendo_escenario
+	# desplazar la grilla para que se vea la fila del cursor
+	var fila := cursor / COLS
+	scroll_row = clampi(scroll_row, fila - VIS_ROWS + 1, fila)
+	grid_root.position.y = -scroll_row * (CELL.y + GAP)
+	var total_rows := ceili(fighters.size() / float(COLS))
+	arrow_up.visible = grid_clip.visible and scroll_row > 0
+	arrow_down.visible = grid_clip.visible and scroll_row + VIS_ROWS < total_rows
 	stage_root.visible = eligiendo_escenario
 	match paso:
 		Paso.LUCHADOR:
