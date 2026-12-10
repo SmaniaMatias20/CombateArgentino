@@ -63,7 +63,13 @@ def figuras(rgb, y0, y1):
         alfa = (~f).astype(np.uint8) * 255   # lo oscuro (pantalón, casco) es figura: solo se saca el verde
         # saca el reflejo verde de los bordes
         r, g, bb = sub[..., 0], sub[..., 1], sub[..., 2]
-        g2 = np.minimum(g, np.maximum(r, bb) + 10)
+        # blanco teñido de verde (guantes, zapatillas): vuelve a blanco/gris claro
+        tenido = (g > np.maximum(r, bb) + 15) & (g > 110) & (r > 55) & (bb > 55)
+        claro = (np.maximum(r, bb) * 0.3 + g * 0.7).astype(int)
+        for c in range(3):
+            sub[..., c] = np.where(tenido, np.minimum(255, claro + 10), sub[..., c])
+        g = sub[..., 1]
+        g2 = np.minimum(g, np.maximum(sub[..., 0], sub[..., 2]) + 3)
         sub[..., 1] = g2
         img = np.dstack([sub.astype(np.uint8), alfa])
         im = Image.fromarray(img, 'RGBA')
