@@ -14,6 +14,7 @@ const HUD := preload("res://scenes/fight/hud.gd")
 const PAUSA := preload("res://scenes/fight/pausa.gd")
 const CLIMA := preload("res://scenes/fight/clima.gd")
 const GLOBO := preload("res://scenes/fight/globo.gd")
+const TUTORIAL := preload("res://scenes/fight/tutorial.gd")
 const FRASES_ARCHIVO := "res://data/frases.json"
 ## Efectos de golpe: tiras de 9 cuadros de 176x176 en assets/fx/.
 const FX_DIR := "res://assets/fx/"
@@ -73,7 +74,7 @@ func _ready():
 	add_child(pausa)
 	if Partida.stage_noche:
 		noche()
-	elif Partida.modo != Partida.Modo.PRACTICA:
+	elif not Partida.modo in [Partida.Modo.PRACTICA, Partida.Modo.TUTORIAL]:
 		var clima = CLIMA.new()
 		clima.preparar(stage_id(), stage.get_node_or_null("camera"))
 		add_child(clima)
@@ -83,6 +84,9 @@ func _ready():
 		enemy.usar_traje_alt()
 	if Partida.modo == Partida.Modo.PRACTICA:
 		preparar_practica()
+	elif Partida.modo == Partida.Modo.TUTORIAL:
+		preparar_practica()
+		add_child(TUTORIAL.new(self))
 	hud.set_fighter("p1", player)
 	hud.set_fighter("cpu", enemy)
 	player.health_changed.connect(func(c, m): hud.set_health("p1", c, m))
@@ -117,6 +121,8 @@ func _process(delta):
 
 	if Partida.modo == Partida.Modo.PRACTICA:
 		player.cargar_super(player.SUPER_MAX)   # súper siempre llena
+		return
+	if Partida.modo == Partida.Modo.TUTORIAL:
 		return
 	if estado == Estado.PELEA and not congelado and round_time > 0:
 		time_left -= delta
@@ -349,6 +355,11 @@ func start_round():
 	hud.set_time(round_time if round_time > 0 else -1)   # -1: sin límite (∞)
 
 	var final: bool = wins.p1 == rounds_to_win - 1 and wins.cpu == rounds_to_win - 1
+	if Partida.modo == Partida.Modo.TUTORIAL:
+		hud.set_time(-1)
+		estado = Estado.PELEA
+		set_fighters_active(true)
+		return
 	if Partida.modo == Partida.Modo.PRACTICA:
 		hud.set_time(-1)
 		estado = Estado.PELEA
@@ -372,7 +383,7 @@ func start_round():
 		hud.hide_banner()
 
 func on_ko():
-	if estado == Estado.PELEA and Partida.modo != Partida.Modo.PRACTICA:
+	if estado == Estado.PELEA and not Partida.modo in [Partida.Modo.PRACTICA, Partida.Modo.TUTORIAL]:
 		end_round(false)
 
 func end_round(time_over: bool):

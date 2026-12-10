@@ -199,6 +199,9 @@ func deformar(factor: Vector2, tiempo: float):
 var jump_prev := false
 
 func tecla(accion: String) -> bool:
+	# los botones táctiles manejan al jugador 1 (un jugador o J1 en versus)
+	if controls != "p2" and Tactil.visible and Tactil.pelea.get(accion, false):
+		return true
 	return Input.is_key_pressed(Partida.teclas[controls][accion])
 
 func read_input(delta: float) -> Dictionary:
@@ -206,6 +209,15 @@ func read_input(delta: float) -> Dictionary:
 		return {}
 	if modo_practica == "cubrirse":
 		return {crouch = true}
+	if modo_practica == "ataca":   # tutorial: se acerca y tira un golpe cada tanto, nada más
+		var dx := opponent.global_position.x - global_position.x
+		practica_espera_golpe -= delta
+		if absf(dx) > attack_reach - 20:
+			return {direction = signf(dx)}
+		if practica_espera_golpe <= 0 and not is_attacking:
+			practica_espera_golpe = 1.4
+			return {attack = true}
+		return {}
 	if not is_player:
 		return ai_input(delta)
 	var inp := {
@@ -439,6 +451,7 @@ var modo_practica := ""
 ## En práctica nadie queda K.O.: la vida vuelve a llenarse sola.
 var practica_vida := false
 var practica_espera := 0.0
+var practica_espera_golpe := 0.0
 
 # ---------- súper ----------
 

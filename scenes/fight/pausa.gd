@@ -36,7 +36,7 @@ func _ready():
 
 	opciones = [{texto = "SEGUIR", accion = "seguir"}, {texto = "REINTENTAR", accion = "reintentar"},
 		{texto = "VER CONTROLES", accion = "controles"}]
-	if Partida.modo != Partida.Modo.TORRE:
+	if not Partida.modo in [Partida.Modo.TORRE, Partida.Modo.TUTORIAL]:
 		opciones.append({texto = "ELEGIR OTROS LUCHADORES", accion = "elegir"})
 	opciones.append({texto = "SALIR AL MENÚ", accion = "menu"})
 	for i in opciones.size():

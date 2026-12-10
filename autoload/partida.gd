@@ -6,7 +6,7 @@ var enemy_scene: PackedScene
 ## null = escenario al azar
 var stage_scene: PackedScene
 
-enum Modo { CPU, VERSUS, TORRE, PRACTICA }
+enum Modo { CPU, VERSUS, TORRE, PRACTICA, TUTORIAL }
 var modo := Modo.CPU
 ## Dificultad de la IA, de 0 (fácil) a 1 (difícil).
 var dificultad := 0.4
@@ -74,7 +74,7 @@ func resumen_teclas(esquema: String) -> String:
 		partes.append("%s %s" % [nombre_tecla(teclas[esquema][a]), NOMBRE_ACCION[a].split(" /")[0].to_lower()])
 	return "   ".join(partes)
 
-var opciones := {dificultad = 1, tiempo = 2, rounds = 1, pantalla_completa = false}
+var opciones := {dificultad = 1, tiempo = 2, rounds = 1, pantalla_completa = false, tactil = "auto", tutorial_visto = false}
 var torres_ganadas: Array = []               # ids de luchadores que ganaron la torre
 ## Traje alternativo elegido en la selección (solo si ese luchador ya ganó la torre).
 var player_alt := false
@@ -157,6 +157,20 @@ func nueva_torre(jugador: int):
 		torre_escenarios.append(escs[i % escs.size()].scene)
 	torre_piso = 0
 	torre_recien_ganado = false
+
+## El tutorial: La Abuela contra El Patovica en el Obelisco.
+func preparar_tutorial():
+	modo = Modo.TUTORIAL
+	var por_id := {}
+	for f in fighters():
+		por_id[f.id] = f
+	player_scene = por_id.get("abuela", fighters()[0]).scene
+	enemy_scene = por_id.get("patovica", fighters()[1]).scene
+	stage_scene = load("res://scenes/fight/stages/stage_obelisco.tscn")
+	stage_noche = false
+	player_alt = false
+	enemy_alt = false
+	dificultad = 0.2
 
 func es_jefe(piso: int) -> bool:
 	return piso == torre_rivales.size() - 1

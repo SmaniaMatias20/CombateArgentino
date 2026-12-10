@@ -2,9 +2,9 @@ extends Control
 ## Opciones: ↑ ↓ elegir fila, ← → cambiar valor. Se guardan solas al cambiar.
 
 const ORO := Color("f2c418")
-const FILAS := ["dificultad", "tiempo", "rounds", "pantalla_completa", "controles", "borrar", "volver"]
+const FILAS := ["dificultad", "tiempo", "rounds", "pantalla_completa", "tactil", "controles", "borrar", "volver"]
 const TITULOS := {dificultad = "DIFICULTAD (CONTRA LA PC)", tiempo = "TIEMPO POR ROUND",
-	rounds = "ROUNDS PARA GANAR", pantalla_completa = "PANTALLA COMPLETA",
+	rounds = "ROUNDS PARA GANAR", pantalla_completa = "PANTALLA COMPLETA", tactil = "BOTONES TÁCTILES",
 	controles = "CONTROLES (CAMBIAR TECLAS)", borrar = "BORRAR PROGRESO", volver = "VOLVER"}
 
 var cursor := 0
@@ -21,7 +21,7 @@ func _ready():
 	t.modulate = ORO
 	add_child(t)
 	for i in FILAS.size():
-		var l := label("", 26, Vector2(0, 130 + i * 56), Vector2(1152, 44))
+		var l := label("", 24, Vector2(0, 116 + i * 52), Vector2(1152, 42))
 		add_child(l)
 		items.append(l)
 	aviso = label("", 16, Vector2(0, 540), Vector2(1152, 26))
@@ -53,6 +53,7 @@ func valor(fila: String) -> String:
 			return "SIN LÍMITE" if t == 0 else "%d SEGUNDOS" % t
 		"rounds": return str(Partida.ROUNDS[o.rounds])
 		"pantalla_completa": return "SÍ" if o.pantalla_completa else "NO"
+		"tactil": return {"auto": "AUTOMÁTICO", "si": "SÍ", "no": "NO"}[o.get("tactil", "auto")]
 		"borrar": return "¿SEGURO? ENTER PARA BORRAR" if confirmar_borrado else ""
 	return ""
 
@@ -76,6 +77,9 @@ func cambiar(d: int):
 		"pantalla_completa":
 			o.pantalla_completa = not o.pantalla_completa
 			Partida.aplicar_pantalla()
+		"tactil":
+			var ops := ["auto", "si", "no"]
+			o.tactil = ops[wrapi(ops.find(o.get("tactil", "auto")) + d, 0, 3)]
 		_: return
 	Partida.guardar()
 	refresh()

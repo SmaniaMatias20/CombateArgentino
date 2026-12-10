@@ -6,6 +6,7 @@ const OPCIONES := [
 	{texto = "CONTRA LA PC", ayuda = "Elegí tu luchador, el rival y el escenario. Una pelea suelta."},
 	{texto = "VERSUS", ayuda = "Dos jugadores en el mismo teclado o con dos joysticks. Las teclas se cambian en Opciones."},
 	{texto = "PRÁCTICA", ayuda = "Probá golpes y combos: vida infinita y súper siempre llena."},
+	{texto = "TUTORIAL", ayuda = "Aprendé a pelear paso a paso: moverse, cubrirse, combos, lanzar y súper."},
 	{texto = "OPCIONES", ayuda = "Dificultad, tiempo por round, rounds y pantalla completa."},
 	{texto = "SALIR", ayuda = ""},
 ]
@@ -49,14 +50,16 @@ func _ready():
 	add_child(titulo)
 
 	for i in OPCIONES.size():
-		var l := label(OPCIONES[i].texto, 30, Vector2(0, 248 + i * 48), Vector2(1152, 44))
+		var l := label(OPCIONES[i].texto, 28, Vector2(0, 232 + i * 44), Vector2(1152, 42))
 		add_child(l)
 		items.append(l)
-	ayuda = label("", 17, Vector2(0, 548), Vector2(1152, 30))
+	ayuda = label("", 17, Vector2(0, 552), Vector2(1152, 30))
 	add_child(ayuda)
 	var pie := label("↑ ↓ moverse    ENTER / J elegir", 14, Vector2(0, 600), Vector2(1152, 24))
 	pie.modulate = Color(1, 1, 1, 0.6)
 	add_child(pie)
+	if not Partida.opciones.get("tutorial_visto", false):
+		cursor = 4   # la primera vez, el cursor arranca en el tutorial
 	refresh()
 
 func label(text: String, size: int, pos: Vector2, box: Vector2) -> Label:
@@ -75,7 +78,10 @@ func label(text: String, size: int, pos: Vector2, box: Vector2) -> Label:
 func refresh():
 	for i in items.size():
 		var sel := i == cursor
-		items[i].text = ("▶  %s  ◀" if sel else "%s") % OPCIONES[i].texto
+		var t: String = OPCIONES[i].texto
+		if t == "TUTORIAL" and not Partida.opciones.get("tutorial_visto", false):
+			t += "  ★ NUEVO"
+		items[i].text = ("▶  %s  ◀" if sel else "%s") % t
 		items[i].modulate = ORO if sel else Color(1, 1, 1, 0.75)
 		items[i].scale = Vector2(1.12, 1.12) if sel else Vector2.ONE
 	ayuda.text = OPCIONES[cursor].ayuda
@@ -93,15 +99,19 @@ func _unhandled_input(event: InputEvent):
 	get_viewport().set_input_as_handled()
 
 func elegir():
-	match cursor:
-		0: Partida.modo = Partida.Modo.TORRE
-		1: Partida.modo = Partida.Modo.CPU
-		2: Partida.modo = Partida.Modo.VERSUS
-		3: Partida.modo = Partida.Modo.PRACTICA
-		4:
+	match OPCIONES[cursor].texto:
+		"LA TORRE": Partida.modo = Partida.Modo.TORRE
+		"CONTRA LA PC": Partida.modo = Partida.Modo.CPU
+		"VERSUS": Partida.modo = Partida.Modo.VERSUS
+		"PRÁCTICA": Partida.modo = Partida.Modo.PRACTICA
+		"TUTORIAL":
+			Partida.preparar_tutorial()
+			get_tree().change_scene_to_file(Partida.FIGHT_SCENE)
+			return
+		"OPCIONES":
 			get_tree().change_scene_to_file(Partida.OPCIONES_SCENE)
 			return
-		5:
+		"SALIR":
 			get_tree().quit()
 			return
 	get_tree().change_scene_to_file(Partida.SELECT_SCENE)
