@@ -32,6 +32,7 @@ const POR_ESCENARIO := {
 	"cabildo": [["llovizna", 0.25], ["lluvia", 0.1]],   # el 25 de mayo llovía
 	"recoleta": [["llovizna", 0.2], ["tormenta", 0.1]],
 	"polvorilla": [["viento", 0.45], ["nieve", 0.1]],   # puna a 4.220 m
+	"humahuaca": [["viento", 0.4]],
 	"la_pampa": [["viento", 0.45]],        # llanura ventosa
 	# Córdoba: famosa por el granizo
 	"cordoba": [["granizo", 0.35], ["tormenta", 0.15]],
