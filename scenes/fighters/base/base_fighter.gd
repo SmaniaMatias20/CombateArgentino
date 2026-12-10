@@ -173,7 +173,9 @@ func _physics_process(delta):
 
 	if is_crouching:
 		velocity.x = 0
-		sprite.play("crouch")
+		# solo al agacharse: si se vuelve a llamar con la animación ya terminada, Godot la reinicia (y "rebota")
+		if sprite.animation != "crouch":
+			sprite.play("crouch")
 	elif not is_attacking:
 		velocity.x = direction * speed * factor_velocidad()
 
@@ -183,7 +185,8 @@ func _physics_process(delta):
 			salto.emit(global_position)
 
 		if not is_on_floor():
-			sprite.play("jump")
+			if sprite.animation != "jump":
+				sprite.play("jump")
 		elif direction != 0:
 			# hacia atrás, la caminata va al revés (si no, parece que camina para adelante y se desliza)
 			if holding_back:
