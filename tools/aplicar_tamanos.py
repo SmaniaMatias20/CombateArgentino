@@ -27,7 +27,7 @@ ALTURA = {
 }
 ANCHO_EXTRA = {'gordo_compu': 1.25, 'parrillero': 1.1, 'plomero': 1.1, 'patovica': 1.1}
 # vida ajustada por tamaño (los chicos son más difíciles de golpear)
-VIDA = {'abuela': 105, 'tio_borracho': 115, 'maestra': 100, 'colectivero': 125}
+VIDA = {'abuela': 105, 'tio_borracho': 115, 'maestra': 108, 'colectivero': 121}   # ajustadas con tools/balance.gd
 
 for f in sorted(glob.glob(os.path.join(ROOT, 'scenes', 'fighters', '*', '*.tscn'))):
     id = os.path.basename(os.path.dirname(f))

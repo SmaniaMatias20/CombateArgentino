@@ -106,7 +106,8 @@ func _physics_process(delta):
 			current_health = max_health
 			health_changed.emit(current_health, max_health)
 
-	if is_ko:
+	invencible = maxf(0, invencible - delta)
+	if is_ko or derribado:
 		velocity.x = move_toward(velocity.x, 0, 900 * delta)
 		move_and_slide()
 		return
@@ -124,16 +125,24 @@ func _physics_process(delta):
 	var direction: float = input.get("direction", 0.0)
 	holding_back = direction != 0 and opponent != null and sign(direction) != sign(opponent.global_position.x - global_position.x)
 
+	registrar_apretadas(input)
 	# Ataque (si el golpe anterior conectó, se puede encadenar: golpe → patada → especial → súper)
-	if input.get("attack", false) and puede_golpear("attack"):
+	if (input.get("agarre", false) or golpe_y_patada_juntos()) and puede_agarrar():
+		agarrar()
+	elif quiere(input, "attack") and puede_golpear("attack"):
+		usar("attack")
 		attack()
-	elif input.get("kick", false) and puede_golpear("kick"):
+	elif quiere(input, "kick") and puede_golpear("kick"):
+		usar("kick")
 		attack("kick")
-	elif input.get("special", false) and puede_golpear("special") and is_on_floor():
+	elif quiere(input, "special") and puede_golpear("special") and is_on_floor():
+		usar("special")
 		attack("special")
-	elif input.get("throw", false) and puede_lanzar():
+	elif quiere(input, "throw") and puede_lanzar():
+		usar("throw")
 		lanzar()
-	elif input.get("super_golpe", false) and (puede_super() or (puede_cancelar() and super_carga >= SUPER_MAX)):
+	elif quiere(input, "super_golpe") and (puede_super() or (puede_cancelar() and super_carga >= SUPER_MAX)):
+		usar("super_golpe")
 		is_attacking = false
 		hacer_super()
 
@@ -267,7 +276,8 @@ const TIRADORES := ["mago", "tarotista", "bruja", "influencer", "kiosquero"]
 var ai_wait := 0.5
 var ai_action := ""
 var ai_action_time := 0.0
-var ai_ultimo := ""              # último golpe que tiró, para no repetirlo tanto
+var ai_ultimo := ""
+var ai_salto_golpe := false      # saltó para pegar desde arriba              # último golpe que tiró, para no repetirlo tanto
 var estilo := {}
 
 func elegir_estilo():
@@ -300,6 +310,23 @@ func ai_input(delta: float) -> Dictionary:
 		match ai_action:
 			"guard": return {crouch = true}
 			"retreat": return {direction = -toward}
+
+	# el rival está en el piso: esperar a que se levante
+	if opponent.derribado:
+		return {}
+	# agarre: si el rival se encierra cubriéndose y está pegado
+	if dist < AGARRE_ALCANCE - 10 and (opponent.is_crouching or opponent.holding_back) and not opponent.is_attacking \
+			and puede_agarrar() and randf() < lerpf(0.02, 0.12, d):
+		ai_wait = 0.6 * ritmo()
+		return {agarre = true}
+	# salto con golpe: contra un rival que se queda agachado
+	if opponent.is_crouching and dist > 120 and dist < 230 and is_on_floor() and ai_wait <= 0 and randf() < lerpf(0.01, 0.05, d):
+		ai_wait = 0.5
+		ai_salto_golpe = true
+		return {direction = toward, jump = true}
+	if ai_salto_golpe and not is_on_floor() and velocity.y > -120 and dist < attack_reach + 30:
+		ai_salto_golpe = false
+		return {kick = true}
 
 	# combo: si el golpe conectó, a veces lo encadena con el siguiente
 	if puede_cancelar() and randf() < lerpf(0.08, 0.5, d):
@@ -400,6 +427,77 @@ func _process(_delta):
 
 # ---------- golpes ----------
 
+# ---------- margen de entrada y agarre ----------
+
+## Anota cuándo se apretó cada acción (el flanco: de suelta a apretada).
+func registrar_apretadas(input: Dictionary):
+	var ahora := Time.get_ticks_msec()
+	for a in ["attack", "kick", "special", "throw", "super_golpe"]:
+		var ap: bool = input.get(a, false)
+		if ap and not antes.get(a, false):
+			apretado_en[a] = ahora
+		antes[a] = ap
+
+## La acción está apretada, o se apretó hace muy poco (margen de entrada).
+func quiere(input: Dictionary, a: String) -> bool:
+	return input.get(a, false) or Time.get_ticks_msec() - apretado_en.get(a, -100000) < MARGEN_MS
+
+func usar(a: String):
+	apretado_en[a] = -100000
+
+func golpe_y_patada_juntos() -> bool:
+	var g: int = apretado_en.get("attack", -100000)
+	var p: int = apretado_en.get("kick", -100000)
+	var ahora := Time.get_ticks_msec()
+	return ahora - g < MARGEN_MS and ahora - p < MARGEN_MS and absi(g - p) <= AGARRE_JUNTOS_MS
+
+func puede_agarrar() -> bool:
+	return not is_attacking and is_on_floor() and not is_crouching and opponent != null \
+		and not opponent.is_ko and not opponent.derribado and opponent.invencible <= 0 and opponent.is_on_floor()
+
+## Agarre: si el rival está pegado, lo revolea (no se puede bloquear). Si no, es un manotazo al aire.
+func agarrar():
+	usar("attack")
+	usar("kick")
+	attack()
+	hit_done = true          # el movimiento no pega como golpe normal
+	await get_tree().create_timer(0.12).timeout
+	if not is_attacking or opponent == null or opponent.is_ko or opponent.derribado:
+		return
+	var dx := opponent.global_position.x - global_position.x
+	var frente := -1.0 if sprite.flip_h else 1.0
+	if absf(dx) <= AGARRE_ALCANCE and signf(dx) == frente and opponent.invencible <= 0:
+		var vida_antes: int = opponent.current_health
+		opponent.take_hit(AGARRE_DANO, frente, "agarre")
+		conecto = true
+		cargar_super((vida_antes - opponent.current_health) * 1.2 + 1)
+
+## Lo tira al piso: cae, queda un momento y se levanta protegido.
+func derribar(dir: float):
+	derribado = true
+	is_attacking = false
+	lanzando = false
+	en_super = false
+	stun = 0
+	combo_recibido = 0
+	is_crouching = false
+	set_collision_standing()
+	velocity = Vector2(dir * 240, -230)
+	if sprite.sprite_frames.has_animation("ko"):
+		sprite.play("ko")
+	await get_tree().create_timer(DERRIBO_PISO + 0.35).timeout
+	if is_ko or not derribado:
+		return
+	if sprite.sprite_frames.has_animation("ko"):
+		sprite.play_backwards("ko")   # se levanta: la caída al revés
+		await get_tree().create_timer(0.35).timeout
+	if is_ko:
+		return
+	derribado = false
+	invencible = LEVANTARSE_PROTEGIDO
+	sprite.play("idle")
+	flash(Color(1, 1, 1, 0.5))
+
 # ---------- combos ----------
 ## Orden de la cadena: cada golpe solo se cancela en uno de más arriba.
 const CADENA := {attack = 0, kick = 1, special = 2}
@@ -452,6 +550,22 @@ var modo_practica := ""
 var practica_vida := false
 var practica_espera := 0.0
 var practica_espera_golpe := 0.0
+
+# ---------- derribos, agarre y margen de entrada ----------
+## En el piso después de un derribo (no puede hacer nada ni recibir golpes).
+var derribado := false
+## Segundos de protección al levantarse (los golpes no le entran).
+var invencible := 0.0
+const DERRIBO_PISO := 0.6        # segundos tirado en el piso
+const LEVANTARSE_PROTEGIDO := 0.4
+## Agarre: golpe y patada juntos, de cerca. No se puede bloquear y derriba.
+const AGARRE_DANO := 14
+const AGARRE_ALCANCE := 100.0
+const AGARRE_JUNTOS_MS := 130    # cuán juntos tienen que apretarse golpe y patada
+## Margen de entrada: una tecla apretada se recuerda este tiempo (para encadenar combos sin precisión de reloj).
+const MARGEN_MS := 150
+var apretado_en := {}            # acción -> momento en que se apretó (ms)
+var antes := {}                  # acción -> si estaba apretada el cuadro anterior
 
 # ---------- súper ----------
 
@@ -523,7 +637,7 @@ func _on_frame_changed():
 	if not is_player:
 		dmg = roundi(dmg * lerpf(0.85, 1.25, dificultad))   # la IA difícil pega más fuerte
 	var vida_antes: int = opponent.current_health
-	opponent.take_hit(dmg, facing, golpe)
+	opponent.take_hit(dmg, facing, golpe, not is_on_floor())
 	conecto = true
 	if golpe != "super":
 		cargar_super((vida_antes - opponent.current_health) * 1.2 + 1)   # pegar carga la súper
@@ -538,10 +652,11 @@ func _on_animation_finished():
 func is_blocking() -> bool:
 	return can_act and is_on_floor() and not is_attacking and (is_crouching or holding_back)
 
-func take_hit(damage: int, from_dir: float, golpe := "attack"):
-	if is_ko:
+func take_hit(damage: int, from_dir: float, golpe := "attack", aereo := false):
+	if is_ko or derribado or invencible > 0:
 		return
-	var blocked := is_blocking()
+	# el agarre no se bloquea; un golpe que viene de un salto no se para agachado (hay que cubrirse parado)
+	var blocked := is_blocking() and golpe != "agarre" and not (aereo and is_crouching)
 	# combo: si todavía estaba aturdido por el golpe anterior, cuenta como golpe seguido
 	if blocked:
 		combo_recibido = 0
@@ -566,8 +681,12 @@ func take_hit(damage: int, from_dir: float, golpe := "attack"):
 	var punto := global_position + Vector2(-from_dir * 28, -altura * (0.33 if is_crouching else 0.58))
 	golpeado.emit(punto, golpe, blocked, current_health == 0)
 
+	# derriba: el agarre, la súper, el especial que cierra un combo y el tercer golpe seguido
+	var derriba := not blocked and (golpe in ["agarre", "super"] or combo_recibido >= 3 or (golpe == "special" and combo_recibido >= 2))
 	if current_health == 0:
 		knock_out(from_dir)
+	elif derriba:
+		derribar(from_dir)
 	elif blocked:
 		stun = BLOCKSTUN
 		if not is_crouching and sprite.sprite_frames.has_animation("block"):
@@ -612,6 +731,10 @@ func reset(pos: Vector2):
 	is_crouching = false
 	stun = 0
 	combo_recibido = 0
+	derribado = false
+	invencible = 0
+	apretado_en = {}
+	antes = {}
 	en_super = false
 	lanzando = false
 	lanzar_espera = 0

@@ -10,7 +10,8 @@ func texto_controles() -> String:
 		"JOYSTICK", "cruceta / palanca moverse   A saltar   X golpe   B patada   Y especial   RB lanzar   LB súper   START pausa", "",
 		"Para cubrirse: agacharse o caminar hacia atrás. Las teclas se cambian en Opciones > Controles.",
 		"La barra de SÚPER se carga pegando y recibiendo golpes: cuando titila, está lista.",
-		"Combos: si el golpe conecta, seguí con patada y después especial (y la súper si está llena)."])
+		"Combos: si el golpe conecta, seguí con patada y después especial (y la súper si está llena).",
+		"Agarre: golpe + patada juntos, pegado al rival. No se bloquea. Los golpes desde un salto no se paran agachado."])
 
 var opciones: Array = []   # [{texto, accion}]
 var items: Array[Panel] = []

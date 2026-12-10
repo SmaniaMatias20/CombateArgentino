@@ -14,6 +14,16 @@ Esos son los valores por defecto. Cada luchador puede cambiarlos en su `.tscn` (
 
 - **Aturdido al recibir un golpe:** 0,35 s (`HITSTUN`).
 - **Bloqueo:** agachado, o caminando hacia atrás estando de pie. Pasa el 20 % del daño (`BLOCK_FACTOR`).
+- **Golpes desde un salto:** no se pueden bloquear agachado; hay que cubrirse parado (caminando hacia atrás). Así el salto rompe la defensa del que se queda agachado.
+- **Margen de entrada:** cada tecla se recuerda 0,15 s (`MARGEN_MS`): si la apretás un poquito antes de tiempo, el golpe sale igual. Hace mucho más fáciles los combos.
+
+## Agarre
+
+**Golpe + patada juntos** (apretados con menos de 0,13 s de diferencia), pegado al rival (100 px). **No se puede bloquear**: saca 14 y lo derriba. Si el rival no está cerca, es un manotazo al aire que te deja expuesto. La IA lo usa contra quien se encierra cubriéndose. En pantalla táctil: apretar GOLPE y PATADA a la vez.
+
+## Derribos
+
+Tiran al rival al piso: el agarre, la súper, el especial que cierra un combo y el tercer golpe seguido de un combo. El caído queda 0,6 s en el piso y se levanta con 0,4 s de protección (`DERRIBO_PISO`, `LEVANTARSE_PROTEGIDO`): mientras tanto no le entran golpes ni objetos, y la IA espera.
 - **Empujón:** 320 px/s al recibir (`KNOCKBACK`); menos si estaba bloqueando o si está en pleno combo.
 - **Contra la PC**, la IA pega entre 0,85 y 1,25 veces su daño según la dificultad.
 
@@ -107,3 +117,15 @@ Es solo visual. Cada pelea sortea según la tabla `POR_ESCENARIO`:
 ## Tamaños
 
 Petisos (180–190 px): Abuela, Trapito, Maestra, Tío Borracho. Normales: 218 px. Altos (236–245): Rockero, Gendarme, Gaucho, Guardavidas, Drag. Grandotes (250–262): Plomero, Colectivero, Gordo Compu, Parrillero, Patovica. La colisión de cada uno acompaña su tamaño, y las chispas, objetos y globos se ubican según su altura. La tabla está en `tools/aplicar_tamanos.py`.
+
+## Balance (`tools/balance.gd`)
+
+La computadora pelea contra sí misma, todos contra todos, sin ventana y a toda velocidad (unas 870 peleas en 4 minutos por proceso):
+
+```
+godot --headless --fixed-fps 60 -s tools/balance.gd -- 0 435 resultados.csv
+```
+
+Cada par pelea dos veces (cambiando de lado), a 1 round, con la IA a 0,6 de los dos lados. El CSV tiene ganador, vida que le quedó y duración. En la simulación se apaga el congelado de los golpes, que se mide en tiempo real.
+
+**Primera medición (diciembre 2026, 1740 peleas):** el que más ganaba llegaba al 61 % y el que menos al 40 %. Se ajustó la vida de los extremos (unos 4 puntos de vida por cada 5 % lejos del 50 %): bajaron Boxeadora, Árbitro, Gendarme, Tachero, Político, Hincha, Parrillero y Colectivero; subieron Maestra, Rockero, Mecánico, Tarotista, Dealer, Enfermera, Trapito y Guardavidas. Con 116 peleas por luchador, la medición tiene un margen de unos ±9 puntos: para afinar más hacen falta más peleas.

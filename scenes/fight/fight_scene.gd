@@ -282,6 +282,9 @@ func on_golpe(punto: Vector2, golpe: String, bloqueado: bool, ko: bool):
 				efecto("fuego", punto, 0.9)
 			"throw":
 				efecto("fuego", punto, 0.7)
+			"agarre":
+				efecto("lineas", punto, 1.0)
+				efecto("fuego", punto, 0.8)
 			"super":
 				efecto("anillo_violeta", punto, 1.5)
 				efecto("fuego", punto, 1.6)
@@ -320,8 +323,13 @@ func efecto(nombre: String, pos: Vector2, tam: float):
 	fx.play()
 	fx.animation_finished.connect(fx.queue_free)
 
+## Para la simulación de balance (tools/balance.gd): sin congelado, que se mide en tiempo real.
+var sin_congelado := false
+
 ## Frena el juego un instante para que el golpe "pese". Usa tiempo real.
 func congelar(segundos: float):
+	if sin_congelado:
+		return
 	if Engine.time_scale < 1.0 and Engine.time_scale != HITSTOP_ESCALA:
 		return   # hay cámara lenta del K.O.: no la piso
 	Engine.time_scale = HITSTOP_ESCALA

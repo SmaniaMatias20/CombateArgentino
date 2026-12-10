@@ -61,8 +61,8 @@ func _physics_process(delta: float):
 			return
 
 	var rival = dueno.opponent
-	if rival == null or rival.is_ko:
-		return
+	if rival == null or rival.is_ko or rival.derribado or rival.invencible > 0:
+		return   # tirado en el piso o levantándose: le pasa por arriba
 	var dx: float = rival.global_position.x - global_position.x
 	var altura: float = rival.global_position.y - global_position.y   # cuánto más arriba del piso va el objeto
 	var alto: float = rival.altura * (0.7 if rival.is_crouching else 1.0)
