@@ -17,6 +17,7 @@ const POR_ESCENARIO := {
 	"purmamarca": [["viento", 0.7]],
 	"talampaya": [["viento", 0.8]],
 	"mendoza": [["viento", 0.3]],          # zonda
+	"la_pampa": [["viento", 0.45]],        # llanura ventosa
 	# Córdoba: famosa por el granizo
 	"cordoba": [["granizo", 0.35], ["tormenta", 0.15]],
 	# litoral: húmedo, tormentas
