@@ -18,6 +18,7 @@ const BAR_W := 120.0 * ESCALA
 const BAR_H := 12.0 * ESCALA
 
 var bars := {}        # lado -> {fill, lag, x, right}
+var guardias := {}    # lado -> {fill, x, right}
 var supers := {}      # lado -> {fill, etiqueta, tween}
 const SUPER_W := 150.0
 const SUPER_H := 10.0
@@ -120,6 +121,14 @@ func make_side(side: String, right: bool):
 	etiqueta.modulate = SUPER_COLOR
 	etiqueta.visible = false
 	supers[side] = {fill = relleno, etiqueta = etiqueta, x = sx, right = right, tween = null}
+	# guardia: rayita celeste debajo de la súper; solo se ve cuando está gastada
+	var g := ColorRect.new()
+	g.color = Color(0.55, 0.85, 1.0)
+	g.position = Vector2(sx + 2, sy + SUPER_H + 3)
+	g.size = Vector2(SUPER_W - 4, 4)
+	g.visible = false
+	add_child(g)
+	guardias[side] = {fill = g, x = sx, right = right}
 
 	var n := make_label(20, Vector2(mx, my + 20 * ESCALA + 2), Vector2(marco_w, 28))
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
@@ -241,6 +250,16 @@ func set_super(side: String, valor: float, maximo: float):
 		sp.tween.kill()
 		sp.tween = null
 		fill.color = SUPER_COLOR.darkened(0.25)
+
+func set_guardia(side: String, valor: float, maximo: float):
+	var g: Dictionary = guardias[side]
+	var fill: ColorRect = g.fill
+	var w := (SUPER_W - 4) * clampf(valor / maximo, 0, 1)
+	fill.visible = valor < maximo
+	fill.size.x = w
+	fill.color = Color(1.0, 0.45, 0.35) if valor < maximo * 0.3 else Color(0.55, 0.85, 1.0)
+	if g.right:
+		fill.position.x = g.x + 2 + (SUPER_W - 4) - w
 
 ## Cartel de la súper: retrato grande que entra de costado, franja dorada y el nombre.
 func show_super(side: String, nombre: String):

@@ -24,6 +24,18 @@ Esos son los valores por defecto. Cada luchador puede cambiarlos en su `.tscn` (
 - **Contragolpe**: si el golpe entra mientras el rival arranca el suyo (atacando y sin haber conectado), hace ×1,3 (`CONTRA_FACTOR`) y aparece «¡CONTRA!».
 - **Pique**: doble toque (menos de 260 ms, `DOBLE_TOQUE_MS`) hacia el rival = corrida corta rápida; hacia atrás = saltito con 0,2 s de invencibilidad. La IA pica para acortar distancia.
 
+## Guardia
+
+Cada golpe parado gasta guardia (`daño × 1,8 + 5` sobre 100, `GUARDIA_MAX`). Tras 1 s sin parar golpes se recarga a 14/s. Si llega a 0: «¡GUARDIA ROTA!», 1,3 s mareado (`GUARDIA_ROTA_STUN`). Se ve como una rayita celeste (roja si queda poca) debajo de la súper.
+
+## Supervivencia
+
+Modo del menú. Elegís luchador y peleás contra rivales al azar, un round cada uno, con una sola barra de vida: al ganar recuperás el 30 % (`SUPERV_RECUPERA`) y la IA sube 0,06 de dificultad por rival. El récord se guarda (`superv_record`).
+
+## Estadísticas
+
+Al terminar cada combate (menos práctica y tutorial) aparece un cuadro con golpes que entraron, parados, mejor combo, contragolpes, guardias rotas y puntería (golpes que tocaron / golpes tirados).
+
 ## Agarre
 
 **Golpe + patada juntos** (apretados con menos de 0,13 s de diferencia), pegado al rival (100 px). **No se puede bloquear**: saca 14 y lo derriba. Si el rival no está cerca, es un manotazo al aire que te deja expuesto. La IA lo usa contra quien se encierra cubriéndose. En pantalla táctil: apretar GOLPE y PATADA a la vez.

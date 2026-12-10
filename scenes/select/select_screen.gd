@@ -231,6 +231,7 @@ func refresh():
 				Partida.Modo.VERSUS: title.text = "JUGADOR 1: ELEGÍ TU LUCHADOR"
 				Partida.Modo.TORRE: title.text = ("%s: ELEGÍ TU LUCHADOR" % Partida.nombre_torneo()) if Partida.torneo != "" else "LA TORRE: ELEGÍ TU LUCHADOR"
 				Partida.Modo.PRACTICA: title.text = "PRÁCTICA: ELEGÍ TU LUCHADOR"
+				Partida.Modo.SUPERVIVENCIA: title.text = "SUPERVIVENCIA: ELEGÍ TU LUCHADOR  (récord: %d)" % Partida.superv_record
 				_: title.text = "ELEGÍ TU LUCHADOR"
 			hint.text = "← → ↑ ↓ moverse    ENTER / J elegir    R al azar    C traje (★)    ESC menú"
 		Paso.RIVAL:
@@ -383,6 +384,11 @@ func confirm():
 				else:
 					Partida.nueva_torre(p1)
 				get_tree().change_scene_to_file(Partida.TORRE_SCENE)
+				return
+			if Partida.modo == Partida.Modo.SUPERVIVENCIA:
+				Partida.player_alt = Partida.player_alt and Partida.gano_torre(fighters[p1].id)
+				Partida.nueva_supervivencia(p1)
+				get_tree().change_scene_to_file(Partida.FIGHT_SCENE)
 				return
 			paso = Paso.RIVAL
 			cursor = (p1 + 1) % fighters.size()

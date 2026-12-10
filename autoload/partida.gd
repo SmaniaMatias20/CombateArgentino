@@ -6,7 +6,7 @@ var enemy_scene: PackedScene
 ## null = escenario al azar
 var stage_scene: PackedScene
 
-enum Modo { CPU, VERSUS, TORRE, PRACTICA, TUTORIAL }
+enum Modo { CPU, VERSUS, TORRE, PRACTICA, TUTORIAL, SUPERVIVENCIA }
 var modo := Modo.CPU
 ## Dificultad de la IA, de 0 (fácil) a 1 (difícil).
 var dificultad := 0.4
@@ -80,6 +80,7 @@ func resumen_teclas(esquema: String) -> String:
 	return "   ".join(partes)
 
 var opciones := {dificultad = 1, tiempo = 2, rounds = 1, pantalla_completa = false, tactil = "auto", tutorial_visto = false}
+var superv_record := 0                      # más rivales vencidos en supervivencia
 var torres_ganadas: Array = []               # ids de luchadores que ganaron la torre
 ## Traje alternativo elegido en la selección (solo si ese luchador ya ganó la torre).
 var player_alt := false
@@ -99,6 +100,7 @@ func cargar():
 		opciones[k] = cf.get_value("opciones", k, opciones[k])
 	torres_ganadas = cf.get_value("progreso", "torres_ganadas", [])
 	copas = cf.get_value("progreso", "copas", {})
+	superv_record = cf.get_value("progreso", "superv_record", 0)
 	for e in ESQUEMAS:
 		var guardadas: Dictionary = cf.get_value("teclas", e, {})
 		for a in ACCIONES:
@@ -111,6 +113,7 @@ func guardar():
 		cf.set_value("opciones", k, opciones[k])
 	cf.set_value("progreso", "torres_ganadas", torres_ganadas)
 	cf.set_value("progreso", "copas", copas)
+	cf.set_value("progreso", "superv_record", superv_record)
 	for e in ESQUEMAS:
 		cf.set_value("teclas", e, teclas[e])
 	cf.save(ARCHIVO)
@@ -403,3 +406,52 @@ func stages() -> Array:
 			out.append({id = "obelisco_noche", scene = scene, texture = tex, noche = true,
 				name = "Obelisco de noche ★"})
 	return out
+
+
+# ---------- supervivencia ----------
+# Una sola barra de vida para toda la racha: entre pelea y pelea se recupera un poco.
+const SUPERV_RECUPERA := 0.3      # fracción de la vida máxima que vuelve al ganar
+var superv_jugador := -1
+var superv_vencidos := 0
+var superv_vida := -1             # vida con la que arranca la próxima pelea (-1 = completa)
+var superv_ultimo_rival := -1
+
+func nueva_supervivencia(jugador: int):
+	superv_jugador = jugador
+	superv_vencidos = 0
+	superv_vida = -1
+	superv_ultimo_rival = -1
+	preparar_supervivencia()
+
+func preparar_supervivencia():
+	var todos := fighters()
+	var opciones_rival := []
+	for i in todos.size():
+		if i != superv_jugador and i != superv_ultimo_rival:
+			opciones_rival.append(i)
+	var r: int = opciones_rival[randi() % opciones_rival.size()]
+	superv_ultimo_rival = r
+	modo = Modo.SUPERVIVENCIA
+	torneo = ""
+	player_scene = todos[superv_jugador].scene
+	enemy_scene = todos[r].scene
+	var esc := stages().filter(func(e): return not e.get("noche", false))
+	stage_scene = esc[randi() % esc.size()].scene
+	stage_noche = false
+	enemy_alt = false
+	# cada rival un poco más difícil
+	dificultad = minf(1.0, 0.25 + superv_vencidos * 0.06)
+
+## Ganó una pelea: suma, recupera algo de vida y prepara la próxima.
+func superv_gano(vida_actual: int, vida_max: int):
+	superv_vencidos += 1
+	superv_vida = mini(vida_max, vida_actual + roundi(vida_max * SUPERV_RECUPERA))
+	preparar_supervivencia()
+
+## Perdió: devuelve true si es récord nuevo.
+func superv_perdio() -> bool:
+	if superv_vencidos > superv_record:
+		superv_record = superv_vencidos
+		guardar()
+		return true
+	return false

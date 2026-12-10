@@ -5,6 +5,7 @@ extends Control
 const OPCIONES := [
 	{texto = "LA TORRE", icono = "♛", ayuda = "Subí piso por piso venciendo rivales hasta llegar al jefe final."},
 	{texto = "TORNEO", icono = "♚", ayuda = "Ganá la copa de cada región del país. Con las 6, se juega la Copa Nacional."},
+	{texto = "SUPERVIVENCIA", icono = "♥", ayuda = "Una sola vida contra rivales sin fin. Al ganar recuperás un poco. ¿Cuántos aguantás?"},
 	{texto = "CONTRA LA PC", icono = "☗", ayuda = "Elegí tu luchador, el rival y el escenario. Una pelea suelta."},
 	{texto = "VERSUS", icono = "⚔", ayuda = "Dos jugadores en el mismo teclado o con dos joysticks."},
 	{texto = "PRÁCTICA", icono = "◎", ayuda = "Probá golpes y combos: vida infinita y súper siempre llena."},
@@ -13,7 +14,7 @@ const OPCIONES := [
 	{texto = "OPCIONES", icono = "⚙", ayuda = "Dificultad, tiempo, rounds, pantalla completa, botones táctiles y teclas."},
 	{texto = "SALIR", icono = "↩", ayuda = ""},
 ]
-const BOTON := Vector2(290, 44)
+const BOTON := Vector2(290, 42)
 
 var cursor := 0
 var items: Array[Panel] = []
@@ -49,7 +50,7 @@ func _ready():
 	for i in OPCIONES.size():
 		var o: Dictionary = OPCIONES[i]
 		var b := Estilo.boton(o.texto, o.icono, BOTON)
-		b.position = Vector2(820, 118 + i * 52)
+		b.position = Vector2(820, 96 + i * 50)
 		add_child(b)
 		items.append(b)
 		if o.texto == "TUTORIAL" and not Partida.opciones.get("tutorial_visto", false):
@@ -92,6 +93,9 @@ func elegir():
 		"VITRINA":
 			get_tree().change_scene_to_file(Partida.VITRINA_SCENE)
 			return
+		"SUPERVIVENCIA":
+			Partida.modo = Partida.Modo.SUPERVIVENCIA
+			Partida.torneo = ""
 		"CONTRA LA PC": Partida.modo = Partida.Modo.CPU
 		"VERSUS": Partida.modo = Partida.Modo.VERSUS
 		"PRÁCTICA": Partida.modo = Partida.Modo.PRACTICA

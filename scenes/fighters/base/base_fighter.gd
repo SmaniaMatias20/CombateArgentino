@@ -9,6 +9,7 @@ signal especial_usado(nombre: String, tipo: String)
 ## Despegó o aterrizó (para el polvito en el piso).
 ## Cambió la carga de la súper (0 a SUPER_MAX).
 signal super_cambio(valor: float)
+signal guardia_cambio(valor: float)
 ## Arrancó la súper: la pelea congela todo, oscurece y muestra el cartel.
 signal super_inicio
 signal salto(pos: Vector2)
@@ -74,6 +75,12 @@ const BARRIDA_VEL := 420.0
 const BARRIDA_DURA := 0.32
 const CONTRA_FACTOR := 1.3
 const DOBLE_TOQUE_MS := 260
+const GUARDIA_MAX := 100.0
+const GUARDIA_RECARGA := 14.0     # por segundo, después de un ratito sin cubrirse
+const GUARDIA_ROTA_STUN := 1.3
+var guardia := GUARDIA_MAX
+var guardia_espera := 0.0
+var golpes_tirados := 0      # para las estadísticas del final
 var hit_done := false          # el golpe actual ya conectó
 var holding_back := false
 var lanzando := false          # el golpe actual es tirar el objeto, no un golpe cuerpo a cuerpo
@@ -126,6 +133,10 @@ func _physics_process(delta):
 			health_changed.emit(current_health, max_health)
 
 	invencible = maxf(0, invencible - delta)
+	guardia_espera = maxf(0, guardia_espera - delta)
+	if guardia < GUARDIA_MAX and guardia_espera <= 0:
+		guardia = minf(GUARDIA_MAX, guardia + GUARDIA_RECARGA * delta)
+		guardia_cambio.emit(guardia)
 	escape_espera = maxf(0, escape_espera - delta)
 	if is_ko or derribado:
 		velocity.x = move_toward(velocity.x, 0, 900 * delta)
@@ -732,6 +743,7 @@ func quiere(input: Dictionary, a: String) -> bool:
 
 func usar(a: String):
 	apretado_en[a] = -100000
+	golpes_tirados += 1
 
 func golpe_y_patada_juntos() -> bool:
 	var g: int = apretado_en.get("attack", -100000)
@@ -969,6 +981,15 @@ func take_hit(damage: int, from_dir: float, golpe := "attack", aereo := false):
 	# combo: si todavía estaba aturdido por el golpe anterior, cuenta como golpe seguido
 	if blocked:
 		combo_recibido = 0
+		# cada golpe parado gasta la guardia; si se termina, se rompe y queda mareado
+		guardia -= damage * 1.8 + 5
+		guardia_espera = 1.0
+		if guardia <= 0:
+			guardia = GUARDIA_MAX
+			guardia_cambio.emit(guardia)
+			romper_guardia(from_dir)
+			return
+		guardia_cambio.emit(guardia)
 	else:
 		combo_recibido = combo_recibido + 1 if stun > 0 else 1
 		if combo_recibido > 1:
@@ -1043,6 +1064,9 @@ func reset(pos: Vector2):
 	global_position = pos
 	velocity = Vector2.ZERO
 	current_health = max_health
+	guardia = GUARDIA_MAX
+	guardia_espera = 0
+	guardia_cambio.emit(guardia)
 	is_ko = false
 	is_attacking = false
 	is_crouching = false
@@ -1195,3 +1219,18 @@ func pique(direction: float):
 		if sprite.sprite_frames.has_animation("jump"):
 			sprite.play("jump")
 	salto.emit(global_position)
+
+
+## Guardia rota: se le abre la defensa y queda mareado, a merced del rival.
+func romper_guardia(from_dir: float):
+	is_attacking = false
+	lanzando = false
+	is_crouching = false
+	set_collision_standing()
+	stun = GUARDIA_ROTA_STUN
+	velocity.x = from_dir * KNOCKBACK * 0.5
+	flash(Color(1, 0.9, 0.3))
+	especial_usado.emit("¡GUARDIA ROTA!", "guardia_rota")
+	golpeado.emit(global_position + Vector2(-from_dir * 28, -altura * 0.58), "guardia", true, false)
+	if sprite.sprite_frames.has_animation("hurt"):
+		sprite.play("hurt")

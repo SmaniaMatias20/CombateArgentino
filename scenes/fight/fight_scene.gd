@@ -51,6 +51,8 @@ var estado := Estado.PRESENTACION
 var round_num := 0
 var wins := {p1 = 0, cpu = 0}
 var time_left := 0.0
+var stats := {p1 = {conectados = 0, bloqueados = 0, combo = 0, contras = 0, guardias = 0},
+	cpu = {conectados = 0, bloqueados = 0, combo = 0, contras = 0, guardias = 0}}
 
 func _ready():
 	# Lo elegido en la pantalla de selección pisa lo que esté puesto en el Inspector.
@@ -61,7 +63,7 @@ func _ready():
 		if stage_scene:
 			stage_scenes = [stage_scene]
 	round_time = Partida.tiempo_round()
-	rounds_to_win = Partida.rounds_para_ganar()
+	rounds_to_win = 1 if Partida.modo == Partida.Modo.SUPERVIVENCIA else Partida.rounds_para_ganar()
 	load_stage()
 	spawn_fighters()
 	if player == null or enemy == null:
@@ -96,6 +98,11 @@ func _ready():
 	for f in [player, enemy]:
 		f.salto.connect(func(pos): efecto("px_polvo", pos, 0.5))
 		f.aterrizo.connect(func(pos): efecto("px_polvo", pos, 0.7))
+	player.guardia_cambio.connect(func(v): hud.set_guardia("p1", v, player.GUARDIA_MAX))
+	enemy.guardia_cambio.connect(func(v): hud.set_guardia("cpu", v, enemy.GUARDIA_MAX))
+	# estadísticas: lo que recibe uno lo anota el otro
+	player.golpeado.connect(anotar_golpe.bind("cpu", player))
+	enemy.golpeado.connect(anotar_golpe.bind("p1", enemy))
 	player.super_cambio.connect(func(v): hud.set_super("p1", v, player.SUPER_MAX))
 	enemy.super_cambio.connect(func(v): hud.set_super("cpu", v, enemy.SUPER_MAX))
 	player.super_inicio.connect(on_super.bind(player))
@@ -177,9 +184,18 @@ func _unhandled_input(event):
 		pausa.abrir()
 	elif pide_pausa:
 		# terminada la pelea, ESC sale: en la torre al menú, en los otros modos a elegir luchadores
-		get_tree().change_scene_to_file(Partida.MENU_SCENE if Partida.modo == Partida.Modo.TORRE else Partida.SELECT_SCENE)
+		if Partida.modo == Partida.Modo.SUPERVIVENCIA and wins.p1 >= rounds_to_win:
+			Partida.superv_vencidos += 1
+			Partida.superv_perdio()   # abandonar también guarda el récord
+		get_tree().change_scene_to_file(Partida.MENU_SCENE if Partida.modo in [Partida.Modo.TORRE, Partida.Modo.SUPERVIVENCIA] else Partida.SELECT_SCENE)
 	elif estado == Estado.FIN_COMBATE and event.is_action_pressed("ui_accept"):
-		if Partida.modo == Partida.Modo.TORRE and wins.p1 < rounds_to_win and Partida.torre_vidas <= 0:
+		if Partida.modo == Partida.Modo.SUPERVIVENCIA:
+			if wins.p1 >= rounds_to_win:
+				Partida.superv_gano(player.current_health, player.max_health)
+				get_tree().reload_current_scene()
+			else:
+				get_tree().change_scene_to_file(Partida.MENU_SCENE)
+		elif Partida.modo == Partida.Modo.TORRE and wins.p1 < rounds_to_win and Partida.torre_vidas <= 0:
 			get_tree().change_scene_to_file(Partida.MENU_SCENE)   # sin vidas: se termina la torre
 		elif Partida.modo == Partida.Modo.TORRE and wins.p1 >= rounds_to_win:
 			Partida.torre_piso += 1
@@ -245,6 +261,11 @@ func presentacion():
 
 ## Nombre del especial arriba de la cabeza y un efecto según el tipo.
 func on_especial(nombre: String, tipo: String, f):
+	var lado := "p1" if f == player else "cpu"
+	if tipo == "contragolpe":
+		stats[lado].contras += 1
+	elif tipo == "guardia_rota":
+		stats["cpu" if lado == "p1" else "p1"].guardias += 1
 	var cabeza: Vector2 = f.global_position + Vector2(0, -f.altura - 30)
 	var l := Estilo.etiqueta(nombre, 22, Vector2.ZERO, Vector2(360, 34), Estilo.ORO)
 	var n := Node2D.new()
@@ -268,6 +289,9 @@ func on_especial(nombre: String, tipo: String, f):
 			efecto("anillo_violeta", o.global_position + Vector2(0, -o.altura * 0.55), 1.2)
 		"teletransporte": efecto("px_polvo", f.global_position, 0.8)
 		"embestida": efecto("px_polvo", f.global_position, 1.0)
+		"guardia_rota":
+			efecto("px_mareo", f.global_position + Vector2(0, -f.altura - 10), 0.9)
+			sacudida = 6.0
 		"llamarada":
 			var frente := -1.0 if f.sprite.flip_h else 1.0
 			for i in 3:
@@ -429,6 +453,8 @@ func start_round():
 	set_fighters_active(false)
 	player.reset(stage.get_node("player_spawn").global_position)
 	enemy.reset(stage.get_node("enemy_spawn").global_position)
+	if Partida.modo == Partida.Modo.SUPERVIVENCIA and Partida.superv_vida > 0:
+		player.current_health = Partida.superv_vida   # la vida viene de la pelea anterior
 	hud.set_health("p1", player.current_health, player.max_health, true)
 	hud.set_health("cpu", enemy.current_health, enemy.max_health, true)
 	time_left = round_time
@@ -456,7 +482,10 @@ func start_round():
 			sub = ("FINAL: CAMPEÓN DE " + Partida.nombre_torneo()) if Partida.es_jefe(Partida.torre_piso) else "%s · PELEA %d DE %d" % [Partida.nombre_torneo(), Partida.torre_piso + 1, Partida.torre_rivales.size()]
 		else:
 			sub = "JEFE FINAL" if Partida.es_jefe(Partida.torre_piso) else "PISO %d DE %d" % [Partida.torre_piso + 1, Partida.torre_rivales.size()]
-	hud.show_banner("ROUND FINAL" if final else "ROUND %d" % round_num, sub)
+	if Partida.modo == Partida.Modo.SUPERVIVENCIA:
+		hud.show_banner("RIVAL %d" % (Partida.superv_vencidos + 1), "SUPERVIVENCIA · RÉCORD: %d" % Partida.superv_record)
+	else:
+		hud.show_banner("ROUND FINAL" if final else "ROUND %d" % round_num, sub)
 	await wait(1.4)
 	hud.show_banner("¡PELEEN!", "", Color("f2c418"))
 	estado = Estado.PELEA
@@ -530,6 +559,16 @@ func end_match():
 		Partida.Modo.VERSUS:
 			hud.show_banner("¡GANA JUGADOR %d!" % (1 if gano_jugador else 2),
 				"%s gana el combate   ·   ENTER revancha   ·   ESC elegir otros" % f.fighter_name, oro)
+		Partida.Modo.SUPERVIVENCIA:
+			if gano_jugador:
+				hud.show_banner("¡VENCISTE A %d!" % (Partida.superv_vencidos + 1),
+					"Recuperás un poco de vida   ·   ENTER siguiente rival   ·   ESC abandonar", oro)
+			else:
+				var vencidos := Partida.superv_vencidos
+				var record := Partida.superv_perdio()
+				hud.show_banner("¡RÉCORD NUEVO!" if record else "FIN DE LA RACHA",
+					"Venciste a %d %s   ·   récord: %d   ·   ENTER menú" % [vencidos, "rival" if vencidos == 1 else "rivales", Partida.superv_record],
+					oro if record else rojo)
 		Partida.Modo.TORRE:
 			if gano_jugador:
 				var ultimo := Partida.es_jefe(Partida.torre_piso)
@@ -546,6 +585,8 @@ func end_match():
 			hud.show_banner("¡GANASTE!" if gano_jugador else "PERDISTE",
 				"%s gana el combate   ·   ENTER revancha   ·   ESC elegir otros" % f.fighter_name,
 				oro if gano_jugador else rojo)
+
+	mostrar_estadisticas()
 
 func set_fighters_active(active: bool):
 	player.can_act = active
@@ -623,3 +664,51 @@ func all_stages() -> Array[PackedScene]:
 func _exit_tree():
 	Engine.time_scale = 1.0
 	get_tree().paused = false
+
+
+# ---------- estadísticas ----------
+
+func anotar_golpe(_punto, golpe: String, bloqueado: bool, _ko, lado: String, golpeado_f):
+	if golpe == "guardia":
+		return
+	var st: Dictionary = stats[lado]
+	if bloqueado:
+		st.bloqueados += 1
+	else:
+		st.conectados += 1
+		st.combo = maxi(st.combo, golpeado_f.combo_recibido)
+
+## Cuadro al final del combate: golpes, combos, contragolpes y puntería de cada uno.
+func mostrar_estadisticas():
+	if Partida.modo in [Partida.Modo.PRACTICA, Partida.Modo.TUTORIAL]:
+		return
+	var capa := CanvasLayer.new()
+	capa.layer = 20
+	add_child(capa)
+	var ancho := 520.0
+	var caja := Estilo.panel(Vector2((1152 - ancho) / 2, 392), Vector2(ancho, 206))
+	caja.modulate.a = 0
+	capa.add_child(caja)
+	var filas := [["GOLPES QUE ENTRARON", "conectados"], ["GOLPES PARADOS", "bloqueados"], ["MEJOR COMBO", "combo"],
+		["CONTRAGOLPES", "contras"], ["GUARDIAS ROTAS", "guardias"], ["PUNTERÍA", "punteria"]]
+	caja.add_child(Estilo.etiqueta(player.fighter_name.to_upper(), 18, Vector2(10, 6), Vector2(150, 24), Estilo.ORO))
+	caja.add_child(Estilo.etiqueta(enemy.fighter_name.to_upper(), 18, Vector2(ancho - 160, 6), Vector2(150, 24), Estilo.ORO))
+	for i in filas.size():
+		var y := 34.0 + i * 27
+		caja.add_child(Estilo.etiqueta(filas[i][0], 16, Vector2(160, y), Vector2(ancho - 320, 24), Color(0.8, 0.85, 0.95)))
+		for lado in ["p1", "cpu"]:
+			var v := texto_stat(lado, filas[i][1])
+			var x := 10.0 if lado == "p1" else ancho - 160
+			caja.add_child(Estilo.etiqueta(v, 20, Vector2(x, y), Vector2(150, 24)))
+	create_tween().tween_property(caja, "modulate:a", 1.0, 0.4).set_delay(0.8)
+
+func texto_stat(lado: String, clave: String) -> String:
+	var st: Dictionary = stats[lado]
+	if clave == "punteria":
+		var f = player if lado == "p1" else enemy
+		if f.golpes_tirados == 0:
+			return "-"
+		return "%d%%" % mini(100, roundi(100.0 * (st.conectados + st.bloqueados) / f.golpes_tirados))
+	if clave == "combo":
+		return "%d golpes" % st.combo if st.combo > 1 else "-"
+	return str(st[clave])

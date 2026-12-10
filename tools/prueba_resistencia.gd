@@ -26,7 +26,7 @@ func _init():
 	P = root.get_node("Partida")
 	var F: Array = P.fighters()
 	var S: Array = P.stages()
-	var modos := [P.Modo.CPU, P.Modo.CPU, P.Modo.TORRE, P.Modo.PRACTICA]
+	var modos := [P.Modo.CPU, P.Modo.SUPERVIVENCIA, P.Modo.TORRE, P.Modo.PRACTICA]
 	var hechas := 0
 	var cuadros_total := 0
 	for n in peleas:
@@ -37,6 +37,10 @@ func _init():
 			P.nueva_torre(randi() % F.size())
 			P.torre_piso = randi() % P.torre_rivales.size()
 			P.preparar_piso()
+		elif modo == P.Modo.SUPERVIVENCIA:
+			P.nueva_supervivencia(randi() % F.size())
+			P.superv_vencidos = randi() % 8
+			P.superv_vida = randi_range(20, 100)
 		else:
 			P.modo = modo
 			P.player_scene = F[randi() % F.size()].scene
