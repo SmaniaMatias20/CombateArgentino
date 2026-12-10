@@ -8,7 +8,7 @@ línea y el casco en la misma columna que su cuadro "idle" actual (así no baila
 
 Uso:  python3 tools/importar_filas.py <luchador> <hoja.png> <fila>:<animación> [<fila>:<animación> ...]
       [--escala=1.3]  (filas desde 1; la escala se calcula sola si no se da). Ej.: importar_filas.py delivery hoja.png 1:idle 2:victoria 3:jump 4:walk
-Escribe assets/sprites/fighters/<luchador>/<animación>/1.png, 2.png...
+Escribe assets/sprites/fighters/<luchador>/<animación>/1.png, 2.png... y las suma a la escena del luchador.
 La referencia de tamaño es la fila de caminata o quieto de la misma hoja (la primera que aparezca de
 idle/walk/retroceder), comparada con el idle actual del luchador.
 """
@@ -19,8 +19,6 @@ import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LIENZO = (520, 220)
-PISO = 219
 
 
 def mascara(rgb):
@@ -106,11 +104,64 @@ def main():
                 os.remove(os.path.join(carpeta, f))
         for i, f in enumerate(lista, 1):
             f = f.resize((round(f.width * escala), round(f.height * escala)), Image.LANCZOS)
-            lienzo = Image.new('RGBA', LIENZO)
+            lienzo = Image.new('RGBA', ref.size)   # mismo lienzo y piso que sus otros cuadros
             x = round(casco_ref - casco_x(f))
-            lienzo.alpha_composite(f, (max(0, min(LIENZO[0] - f.width, x)), PISO + 1 - f.height))
+            lienzo.alpha_composite(f, (max(0, min(ref.width - f.width, x)), max(0, rb[3] - f.height)))
             lienzo.save(os.path.join(carpeta, f'{i}.png'))
         print(f'  {anim}: {len(lista)} cuadros')
+    sumar_a_escena(luchador, {a: VELOCIDADES.get(a, (10, False)) for a in figs})
+
+
+def sumar_a_escena(luchador, anims):
+    """Reemplaza/agrega en scenes/fighters/<luchador>/<luchador>.tscn las animaciones dadas
+    ({nombre: (fps, loop)}) con los cuadros de sus carpetas."""
+    import re
+    p = os.path.join(ROOT, 'scenes', 'fighters', luchador, luchador + '.tscn')
+    s = open(p).read()
+    base = f'assets/sprites/fighters/{luchador}/'
+    nombres = '|'.join(anims)
+    s = re.sub(r'\[ext_resource type="Texture2D" path="res://%s(%s)/\d+\.png" id="[^"]+"\]\n' % (re.escape(base), nombres), '', s)
+    ext, bloques = '', {}
+    for a, (fps, loop) in anims.items():
+        n = len([f for f in os.listdir(os.path.join(ROOT, base, a)) if f.endswith('.png')])
+        frames = []
+        for i in range(1, n + 1):
+            rid = f'n_{a}{i}'
+            ext += f'[ext_resource type="Texture2D" path="res://{base}{a}/{i}.png" id="{rid}"]\n'
+            frames.append('{\n"duration": 1.0,\n"texture": ExtResource("%s")\n}' % rid)
+        bloques[a] = '{\n"frames": [%s],\n"loop": %s,\n"name": &"%s",\n"speed": %s\n}' % (
+            ', '.join(frames), 'true' if loop else 'false', a, float(fps))
+    i = s.index('[sub_resource')
+    s = s[:i] + ext + '\n' + s[i:]
+    a0 = s.index('animations = [') + len('animations = [')
+    partes, d, ini, k = [], 0, None, a0
+    while True:   # separa las animaciones contando llaves
+        c = s[k]
+        if c == '{':
+            if d == 0:
+                ini = k
+            d += 1
+        elif c == '}':
+            d -= 1
+            if d == 0:
+                partes.append(s[ini:k + 1])
+        elif c == ']' and d == 0:
+            break
+        k += 1
+    out, vistos = [], set()
+    for pt in partes:
+        nm = re.search(r'"name": &"([^"]+)"', pt).group(1)
+        out.append(bloques.get(nm, pt))
+        vistos.add(nm)
+    out += [b for a, b in bloques.items() if a not in vistos]
+    s = s[:a0] + ', '.join(out) + s[k:]
+    open(p, 'w').write(s)
+    print('escena actualizada:', ', '.join(anims))
+
+
+# fps y loop de cada animación al sumarla a la escena
+VELOCIDADES = {'idle': (8, True), 'walk': (12, True), 'retroceder': (10, True), 'jump': (14, False),
+               'victoria': (10, False), 'agarre': (24, False)}
 
 
 if __name__ == '__main__':
