@@ -36,6 +36,7 @@ const POR_ESCENARIO := {
 	"cedron": [["lluvia", 0.2], ["tormenta", 0.05]],
 	"colon": [["lluvia", 0.2], ["llovizna", 0.1]],
 	"la_plata": [["lluvia", 0.2], ["tormenta", 0.08]],
+	"playa_bristol": [["viento", 0.3], ["llovizna", 0.1]],
 	"la_pampa": [["viento", 0.45]],        # llanura ventosa
 	# Córdoba: famosa por el granizo
 	"cordoba": [["granizo", 0.35], ["tormenta", 0.15]],
