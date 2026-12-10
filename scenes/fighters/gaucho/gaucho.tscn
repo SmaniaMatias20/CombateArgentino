@@ -228,10 +228,10 @@ animations = [{
 }]
 
 [sub_resource type="RectangleShape2D" id="Shape_standard"]
-size = Vector2(56, 216)
+size = Vector2(62, 235)
 
 [sub_resource type="RectangleShape2D" id="Shape_crouch"]
-size = Vector2(72, 152)
+size = Vector2(80, 168)
 
 [node name="gaucho" type="CharacterBody2D"]
 script = ExtResource("1_base")
@@ -245,16 +245,16 @@ special_hit_frame = 3
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
 texture_filter = 2
-scale = Vector2(1.48, 1.48)
+scale = Vector2(1.611, 1.611)
 sprite_frames = SubResource("SpriteFrames_1")
 animation = &"idle"
 offset = Vector2(0, -85)
 
 [node name="collision_standard" type="CollisionShape2D" parent="."]
-position = Vector2(0, -108)
+position = Vector2(0, -117.5)
 shape = SubResource("Shape_standard")
 
 [node name="collision_crouch" type="CollisionShape2D" parent="."]
-position = Vector2(0, -76)
+position = Vector2(0, -84.0)
 shape = SubResource("Shape_crouch")
 disabled = true

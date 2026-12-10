@@ -200,33 +200,33 @@ animations = [{
 }]
 
 [sub_resource type="RectangleShape2D" id="Shape_standard"]
-size = Vector2(56, 216)
+size = Vector2(65, 245)
 
 [sub_resource type="RectangleShape2D" id="Shape_crouch"]
-size = Vector2(72, 152)
+size = Vector2(83, 175)
 
 [node name="colectivero" type="CharacterBody2D"]
 script = ExtResource("1_base")
 fighter_name = "El Colectivero"
 speed = 200
 jump_force = -470
-max_health = 115
+max_health = 125
 attack_hit_frame = 1
 kick_hit_frame = 2
 special_hit_frame = 5
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
 texture_filter = 2
-scale = Vector2(1.11, 1.11)
+scale = Vector2(1.22, 1.22)
 sprite_frames = SubResource("SpriteFrames_1")
 animation = &"idle"
 offset = Vector2(0, -106)
 
 [node name="collision_standard" type="CollisionShape2D" parent="."]
-position = Vector2(0, -108)
+position = Vector2(0, -122.5)
 shape = SubResource("Shape_standard")
 
 [node name="collision_crouch" type="CollisionShape2D" parent="."]
-position = Vector2(0, -76)
+position = Vector2(0, -87.5)
 shape = SubResource("Shape_crouch")
 disabled = true

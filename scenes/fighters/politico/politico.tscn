@@ -196,10 +196,10 @@ animations = [{
 }]
 
 [sub_resource type="RectangleShape2D" id="Shape_standard"]
-size = Vector2(56, 216)
+size = Vector2(57, 214)
 
 [sub_resource type="RectangleShape2D" id="Shape_crouch"]
-size = Vector2(72, 152)
+size = Vector2(73, 153)
 
 [node name="politico" type="CharacterBody2D"]
 script = ExtResource("1_base")
@@ -213,16 +213,16 @@ special_hit_frame = 3
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
 texture_filter = 2
-scale = Vector2(1.06, 1.06)
+scale = Vector2(1.038, 1.038)
 sprite_frames = SubResource("SpriteFrames_1")
 animation = &"idle"
 offset = Vector2(0, -111)
 
 [node name="collision_standard" type="CollisionShape2D" parent="."]
-position = Vector2(0, -108)
+position = Vector2(0, -107.0)
 shape = SubResource("Shape_standard")
 
 [node name="collision_crouch" type="CollisionShape2D" parent="."]
-position = Vector2(0, -76)
+position = Vector2(0, -76.5)
 shape = SubResource("Shape_crouch")
 disabled = true

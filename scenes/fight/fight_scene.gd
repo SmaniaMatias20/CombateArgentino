@@ -132,8 +132,8 @@ func on_super(f):
 	oscuro.position = Vector2(-2000, -1500)
 	stage.add_child(oscuro)   # encima del fondo, debajo de los luchadores
 	create_tween().tween_property(oscuro, "color:a", 0.7, 0.12)
-	efecto("anillo_violeta", f.global_position + Vector2(0, -120), 1.6)
-	efecto("estrella_azul", f.global_position + Vector2(0, -120), 1.2)
+	efecto("anillo_violeta", f.global_position + Vector2(0, -f.altura * 0.55), 1.6)
+	efecto("estrella_azul", f.global_position + Vector2(0, -f.altura * 0.55), 1.2)
 	hud.show_super("p1" if f == player else "cpu", f.fighter_name)
 	sacudida = 5.0
 	await wait(0.85)

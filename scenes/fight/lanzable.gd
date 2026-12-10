@@ -6,7 +6,6 @@ const VELOCIDAD := 560.0
 const DANO := 10
 const ESCALA := 0.4
 const ALCANCE_X := 42.0        # qué tan cerca tiene que pasar del rival para pegarle
-const ALTO_PARADO := 210.0     # altura del cuerpo del rival (desde los pies)
 const DISTANCIA_MAX := 1400.0  # si se va tan lejos sin pegar, desaparece
 
 var dueno: CharacterBody2D
@@ -66,7 +65,7 @@ func _physics_process(delta: float):
 		return
 	var dx: float = rival.global_position.x - global_position.x
 	var altura: float = rival.global_position.y - global_position.y   # cuánto más arriba del piso va el objeto
-	var alto := ALTO_PARADO * (0.7 if rival.is_crouching else 1.0)
+	var alto: float = rival.altura * (0.7 if rival.is_crouching else 1.0)
 	if absf(dx) < ALCANCE_X and altura > 0 and altura < alto:
 		var antes: int = rival.current_health
 		rival.take_hit(DANO, dir, "throw")

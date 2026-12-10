@@ -68,6 +68,8 @@ var lanzable_frames: SpriteFrames
 var super_carga := 0.0
 var en_super := false          # el especial actual es la súper
 var escala_base := Vector2.ONE
+## Altura del cuerpo parado (sale de la colisión): ubica chispas, objetos lanzados, etc.
+var altura := 216.0
 var estaba_en_piso := true
 var tween_escala: Tween
 ## Inclinación en el aire: solo para los que tienen un único cuadro de salto (los demás ya se mueven).
@@ -83,6 +85,8 @@ func _ready():
 	sprite.frame_changed.connect(_on_frame_changed)
 	sprite.animation_finished.connect(_on_animation_finished)
 	escala_base = sprite.scale
+	if collision_standard and collision_standard.shape is RectangleShape2D:
+		altura = collision_standard.shape.size.y
 	inclinar_en_aire = sprite.sprite_frames.has_animation("jump") and sprite.sprite_frames.get_frame_count("jump") <= 1
 	# objeto lanzable propio: assets/lanzables/<carpeta del luchador>.png
 	var id := scene_file_path.get_file().get_basename()
@@ -428,7 +432,7 @@ func soltar_objeto():
 	lanzando = false
 	var dir := -1.0 if sprite.flip_h else 1.0
 	var obj := LANZABLE.new(lanzable_frames, self, dir)
-	obj.global_position = global_position + Vector2(dir * 70, -135)
+	obj.global_position = global_position + Vector2(dir * 70, -altura * 0.6)
 	get_parent().add_child(obj)
 
 # El golpe conecta en el cuadro del brazo (o la pierna) estirado; cada luchador dice cuál es.
@@ -489,7 +493,7 @@ func take_hit(damage: int, from_dir: float, golpe := "attack"):
 	velocity.x = from_dir * KNOCKBACK * (0.4 if blocked else 1.0)
 	flash(Color(0.6, 0.8, 1) if blocked else Color(1, 0.35, 0.35))
 	# punto de contacto: a la altura del pecho (o de la cabeza si está agachado), del lado del golpe
-	var punto := global_position + Vector2(-from_dir * 28, -70 if is_crouching else -125)
+	var punto := global_position + Vector2(-from_dir * 28, -altura * (0.33 if is_crouching else 0.58))
 	golpeado.emit(punto, golpe, blocked, current_health == 0)
 
 	if current_health == 0:
