@@ -33,7 +33,9 @@ Sale una tira de 8 cuadros de 192×192 por luchador. Si el objeto tiene partes v
 
 ## Efectos de golpe
 
-Tiras de 9 cuadros cuadrados en `assets/fx/`. Cuáles se usan para cada golpe se define en `on_golpe()` de `scenes/fight/fight_scene.gd`. Los que brillan (`FX_BRILLO`) se dibujan sumando luz, así el fondo negro desaparece. Disponibles: fuego, corte_azul, salpicadura, polvo, lineas, estrella_azul, anillo_violeta, piedras, estrellas_mareo, grieta (salpicadura y piedras todavía no se usan).
+Los golpes usan los efectos en pixel art `px_*` (10 cuadros de 160×160): `px_debil` (golpe), `px_medio` y `px_corte` (patada, objeto), `px_fuerte` (especial, agarre, súper), `px_onda` (bloqueo), `px_explosion` (súper y K.O.), `px_polvo` (saltos, caídas, agarre) y `px_mareo` (K.O.). Los pintados de antes siguen en la carpeta y algunos se usan (la grieta del K.O. y el anillo de la súper).
+
+Tiras de cuadros cuadrados en `assets/fx/`. Cuáles se usan para cada golpe se define en `on_golpe()` de `scenes/fight/fight_scene.gd`. Los que brillan (`FX_BRILLO`) se dibujan sumando luz, así el fondo negro desaparece. Disponibles: fuego, corte_azul, salpicadura, polvo, lineas, estrella_azul, anillo_violeta, piedras, estrellas_mareo, grieta (salpicadura y piedras todavía no se usan).
 
 ## HUD
 

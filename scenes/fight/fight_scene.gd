@@ -19,7 +19,9 @@ const FRASES_ARCHIVO := "res://data/frases.json"
 ## Efectos de golpe: tiras de 9 cuadros de 176x176 en assets/fx/.
 const FX_DIR := "res://assets/fx/"
 const FX_LISTA := ["fuego", "corte_azul", "salpicadura", "polvo", "lineas", "estrella_azul",
-	"anillo_violeta", "piedras", "estrellas_mareo", "grieta"]
+	"anillo_violeta", "piedras", "estrellas_mareo", "grieta",
+	# en pixel art (10 cuadros de 160x160): los que se usan en los golpes
+	"px_debil", "px_medio", "px_fuerte", "px_onda", "px_explosion", "px_corte", "px_polvo", "px_mareo"]
 ## Los que brillan se dibujan sumando luz (el negro desaparece y el brillo se ve mejor).
 const FX_BRILLO := ["fuego", "corte_azul", "lineas", "estrella_azul", "anillo_violeta", "estrellas_mareo"]
 
@@ -92,8 +94,8 @@ func _ready():
 	player.health_changed.connect(func(c, m): hud.set_health("p1", c, m))
 	enemy.health_changed.connect(func(c, m): hud.set_health("cpu", c, m))
 	for f in [player, enemy]:
-		f.salto.connect(func(pos): efecto("polvo", pos, 0.45))
-		f.aterrizo.connect(func(pos): efecto("polvo", pos, 0.6))
+		f.salto.connect(func(pos): efecto("px_polvo", pos, 0.5))
+		f.aterrizo.connect(func(pos): efecto("px_polvo", pos, 0.7))
 	player.super_cambio.connect(func(v): hud.set_super("p1", v, player.SUPER_MAX))
 	enemy.super_cambio.connect(func(v): hud.set_super("cpu", v, enemy.SUPER_MAX))
 	player.super_inicio.connect(on_super.bind(player))
@@ -259,39 +261,36 @@ func armar_fx(sheet: Texture2D) -> SpriteFrames:
 func on_golpe(punto: Vector2, golpe: String, bloqueado: bool, ko: bool):
 	var fuerte := golpe != "attack"
 	if bloqueado:
-		efecto("estrella_azul", punto, 0.7)
+		efecto("px_onda", punto, 0.8)
 	elif ko:
-		efecto("fuego", punto, 1.5)
-		efecto("lineas", punto, 1.3)
+		efecto("px_explosion", punto, 1.7)
+		efecto("px_fuerte", punto, 1.6)
 		# el piso: los pies del que sigue parado (el que quedó K.O. puede estar volando)
 		var parado = player if not player.is_ko else enemy
 		var piso := Vector2(punto.x, parado.global_position.y)
 		efecto("grieta", piso, 1.2)
-		efecto("polvo", piso, 1.0)
+		efecto("px_polvo", piso, 1.1)
 		# estrellitas de mareo cuando ya está en el piso
 		get_tree().create_timer(0.9, false, false, true).timeout.connect(func():
 			var caido = enemy if enemy.is_ko else player
-			efecto("estrellas_mareo", caido.global_position + Vector2(0, -45), 0.8))
+			efecto("px_mareo", caido.global_position + Vector2(0, -45), 0.9))
 	else:
 		match golpe:
 			"kick":
-				efecto("corte_azul", punto, 0.9)
-				efecto("fuego", punto, 0.6)
+				efecto("px_corte", punto, 1.0)
+				efecto("px_medio", punto, 0.9)
 			"special":
-				efecto("anillo_violeta", punto, 1.1)
-				efecto("fuego", punto, 0.9)
+				efecto("px_fuerte", punto, 1.3)
 			"throw":
-				efecto("fuego", punto, 0.7)
+				efecto("px_medio", punto, 1.1)
 			"agarre":
-				efecto("lineas", punto, 1.0)
-				efecto("fuego", punto, 0.8)
+				efecto("px_fuerte", punto, 1.1)
+				efecto("px_polvo", punto + Vector2(0, 100), 0.9)
 			"super":
-				efecto("anillo_violeta", punto, 1.5)
-				efecto("fuego", punto, 1.6)
-				efecto("lineas", punto, 1.3)
+				efecto("px_explosion", punto, 1.5)
+				efecto("px_fuerte", punto, 1.5)
 			_:
-				efecto("lineas", punto, 0.75)
-				efecto("fuego", punto, 0.4)
+				efecto("px_debil", punto, 1.3)
 
 	var tipo := "bloqueo" if bloqueado else ("fuerte" if fuerte else "normal")
 	if golpe == "super" and not bloqueado:
@@ -302,22 +301,28 @@ func on_golpe(punto: Vector2, golpe: String, bloqueado: bool, ko: bool):
 		congelar(HITSTOP[tipo])
 
 func efecto(nombre: String, pos: Vector2, tam: float):
+	if nombre.begins_with("px_"):
+		tam *= 1.7   # los de pixel art vienen con el dibujo más chico dentro del cuadro
 	var fx := AnimatedSprite2D.new()
 	fx.sprite_frames = fx_frames[nombre]
 	fx.global_position = pos
 	fx.z_index = 50
 	fx.scale = Vector2(tam, tam)
 	# los efectos que tienen dirección miran hacia donde va el golpe; los demás se espejan al azar
-	if nombre in ["corte_azul", "lineas", "salpicadura"]:
+	if nombre.begins_with("px_"):
+		fx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST   # pixel art: bordes nítidos
+	if nombre in ["corte_azul", "lineas", "salpicadura", "px_corte"]:
 		var golpeado_izq: bool = pos.x < (player.global_position.x + enemy.global_position.x) / 2
 		fx.flip_h = golpeado_izq
-	elif not nombre in ["polvo", "piedras", "grieta", "estrellas_mareo"]:
+	elif not nombre in ["polvo", "piedras", "grieta", "estrellas_mareo", "px_polvo", "px_mareo", "px_explosion"]:
 		fx.flip_h = randf() < 0.5
 	if nombre in ["polvo", "piedras", "grieta"]:
 		fx.offset = Vector2(0, -84)   # vienen apoyados abajo del cuadro: que toquen el piso
+	elif nombre == "px_polvo":
+		fx.offset = Vector2(0, -78)
 	if nombre in FX_BRILLO:
 		fx.material = fx_suma
-	if nombre == "estrellas_mareo":
+	if nombre in ["estrellas_mareo", "px_mareo"]:
 		fx.speed_scale = 0.45   # que las estrellitas giren un rato
 	add_child(fx)
 	fx.play()
