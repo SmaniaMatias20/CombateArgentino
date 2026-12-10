@@ -22,6 +22,8 @@ var names := {}
 var wins := {}        # lado -> Array[Panel]
 var portraits := {}
 var digits: Array[TextureRect] = []
+var lag_tweens := {}   # lado -> Tween de la franja de daño
+var blink: Tween
 var banner: Label
 var sub_banner: Label
 
@@ -101,13 +103,13 @@ func clip_bar(tex: Texture2D, x: float, y: float, right: bool) -> Control:
 	return clip
 
 func make_clock():
-	var size := MARCO_RELOJ.get_size() * ESCALA * 0.75
+	var size := MARCO_RELOJ.get_size() * 2  # escala entera: píxeles parejos
 	var pos := Vector2((1152 - size.x) / 2, TOP - 4)
 	var marco := tex_rect(MARCO_RELOJ, pos)
 	marco.size = size
 	add_child(marco)
-	var dw := 18.0 * ESCALA * 0.6
-	var dh := 24.0 * ESCALA * 0.6
+	var dw := 18.0 * 2
+	var dh := 24.0 * 2  # dígitos ×2, igual que el marco: dos dígitos (72x48) entran en el hueco interior (88x64)
 	for i in 2:
 		var d := TextureRect.new()
 		d.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -153,10 +155,13 @@ func set_health(side: String, current: int, maximum: int, instant := false):
 	fill.get_node("tex").texture = CRITICO if pct < 0.3 else VIDA
 	place(fill, b, BAR_W * pct)
 	var lag: Control = b.lag
+	if lag_tweens.has(side) and lag_tweens[side].is_valid():
+		lag_tweens[side].kill()  # si entra otro golpe, corta la bajada anterior y sigue desde donde quedó
 	if instant:
 		place(lag, b, BAR_W * pct)
 		return
 	var t := create_tween()
+	lag_tweens[side] = t
 	t.tween_interval(0.3)
 	t.tween_method(func(w): place(lag, b, w), lag.size.x, BAR_W * pct, 0.5)
 
@@ -188,6 +193,19 @@ func set_time(seconds: int):
 		at.atlas = sheet
 		at.region = Rect2(n * 18, 0, 18, 24)
 		digits[i].texture = at
+	# últimos 10 segundos: los dígitos titilan
+	if seconds <= 10 and seconds > 0:
+		if blink == null or not blink.is_valid():
+			blink = create_tween().set_loops()
+			for d in digits:
+				blink.parallel().tween_property(d, "modulate:a", 0.35, 0.25)
+			blink.chain()
+			for d in digits:
+				blink.parallel().tween_property(d, "modulate:a", 1.0, 0.25)
+	elif blink != null and blink.is_valid():
+		blink.kill()
+		for d in digits:
+			d.modulate.a = 1.0
 
 func show_banner(text: String, sub := "", color := Color.WHITE):
 	banner.text = text
