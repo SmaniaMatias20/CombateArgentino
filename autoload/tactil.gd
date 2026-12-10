@@ -89,7 +89,8 @@ func _process(_delta):
 	actualizar()
 
 func actualizar():
-	var on := activo()
+	var escena := get_tree().current_scene if is_inside_tree() else null
+	var on := activo() and not (escena != null and escena.scene_file_path == "res://scenes/intro/intro.tscn")
 	visible = on
 	capa_menu.visible = on and not en_pelea
 	capa_pelea.visible = on and en_pelea
