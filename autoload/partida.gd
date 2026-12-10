@@ -6,6 +6,50 @@ var enemy_scene: PackedScene
 ## null = escenario al azar
 var stage_scene: PackedScene
 
+enum Modo { CPU, VERSUS, TORRE }
+var modo := Modo.CPU
+## Dificultad de la IA, de 0 (fácil) a 1 (difícil).
+var dificultad := 0.4
+
+# ---------- torre ----------
+const PISOS_TORRE := 8
+## Índices (en fighters()) del luchador del jugador y de los rivales, de abajo hacia arriba.
+var torre_jugador := -1
+var torre_rivales: Array = []
+var torre_escenarios: Array = []   # PackedScene por piso
+var torre_piso := 0                # piso que toca pelear (0 = el de abajo)
+var torre_recien_ganado := false   # para animar la subida al volver a la torre
+
+const MENU_SCENE := "res://scenes/menu/menu.tscn"
+const TORRE_SCENE := "res://scenes/torre/torre.tscn"
+
+func nueva_torre(jugador: int):
+	var todos := fighters()
+	var otros := range(todos.size()).filter(func(i): return i != jugador)
+	otros.shuffle()
+	torre_jugador = jugador
+	torre_rivales = otros.slice(0, mini(PISOS_TORRE, otros.size()))
+	var escs := stages()
+	escs.shuffle()
+	torre_escenarios = []
+	for i in torre_rivales.size():
+		torre_escenarios.append(escs[i % escs.size()].scene)
+	torre_piso = 0
+	torre_recien_ganado = false
+
+func es_jefe(piso: int) -> bool:
+	return piso == torre_rivales.size() - 1
+
+## Prepara la pelea del piso actual de la torre.
+func preparar_piso():
+	var todos := fighters()
+	modo = Modo.TORRE
+	player_scene = todos[torre_jugador].scene
+	enemy_scene = todos[torre_rivales[torre_piso]].scene
+	stage_scene = torre_escenarios[torre_piso]
+	# la IA arranca tranquila y llega al máximo en el jefe
+	dificultad = lerpf(0.25, 1.0, torre_piso / float(maxi(1, torre_rivales.size() - 1)))
+
 const SELECT_SCENE := "res://scenes/select/select_screen.tscn"
 const FIGHT_SCENE := "res://scenes/fight/fight_scene.tscn"
 const FIGHTERS_DIR := "res://scenes/fighters/"
@@ -29,7 +73,10 @@ const STAGE_NAMES := {
 }
 
 ## [{id, scene, name, frames}] de todos los luchadores (cada carpeta con <id>/<id>.tscn, menos base).
+var _fighters_cache: Array = []
 func fighters() -> Array:
+	if not _fighters_cache.is_empty():
+		return _fighters_cache
 	var out := []
 	for d in ResourceLoader.list_directory(FIGHTERS_DIR):
 		if not d.ends_with("/"):
@@ -44,6 +91,7 @@ func fighters() -> Array:
 		out.append({id = id, scene = scene, name = inst.fighter_name,
 			frames = spr.sprite_frames, scale = spr.scale, offset = spr.offset})
 		inst.free()
+	_fighters_cache = out
 	return out
 
 ## [{id, scene, name, texture}] de todos los escenarios.

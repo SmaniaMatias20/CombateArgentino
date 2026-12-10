@@ -8,8 +8,14 @@ signal knocked_out
 @export var speed: int = 250
 @export var jump_force: int = -500
 @export var max_health: int = 100
-## true: lo maneja el teclado. false: lo maneja la IA.
+## true: lo maneja una persona. false: lo maneja la IA.
 @export var is_player: bool = true
+## Qué controles usa una persona: "solo" (flechas, J/K/L, Shift, Enter), "p1" (WASD + F/G/H) o "p2" (flechas + J/K/L).
+var controls := "solo"
+## Joystick que maneja a este luchador (-1 = ninguno).
+var joy := -1
+## Dificultad de la IA, de 0 a 1: qué tan rápido reacciona, cuánto se cubre y cuánto pega.
+var dificultad := 0.4
 
 @export_group("Golpes")
 @export var attack_damage: int = 8
@@ -111,17 +117,54 @@ func _physics_process(delta):
 
 # ---------- entrada ----------
 
+# Teclas de cada esquema: izquierda, derecha, saltar, agacharse, golpe, especial, patada.
+const TECLAS := {
+	"p1": [KEY_A, KEY_D, KEY_W, KEY_S, KEY_F, KEY_G, KEY_H],
+	"p2": [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_J, KEY_K, KEY_L],
+}
+var jump_prev := false
+
 func read_input(delta: float) -> Dictionary:
 	if not is_player:
 		return ai_input(delta)
-	return {
-		direction = Input.get_axis("ui_left", "ui_right"),
-		attack = Input.is_key_pressed(KEY_J),
-		kick = Input.is_key_pressed(KEY_L),
-		special = Input.is_key_pressed(KEY_K),
-		crouch = Input.is_key_pressed(KEY_SHIFT),
-		jump = Input.is_action_just_pressed("ui_accept"),
-	}
+	var inp: Dictionary
+	var jump_held := false
+	if controls == "solo":
+		inp = {
+			direction = Input.get_axis("ui_left", "ui_right"),
+			attack = Input.is_key_pressed(KEY_J),
+			kick = Input.is_key_pressed(KEY_L),
+			special = Input.is_key_pressed(KEY_K),
+			crouch = Input.is_key_pressed(KEY_SHIFT),
+		}
+		jump_held = Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_SPACE)
+	else:
+		var k: Array = TECLAS[controls]
+		inp = {
+			direction = float(Input.is_key_pressed(k[1])) - float(Input.is_key_pressed(k[0])),
+			crouch = Input.is_key_pressed(k[3]),
+			attack = Input.is_key_pressed(k[4]),
+			special = Input.is_key_pressed(k[5]),
+			kick = Input.is_key_pressed(k[6]),
+		}
+		jump_held = Input.is_key_pressed(k[2])
+	# joystick: cruceta o palanca izquierda, A salta, X golpe, Y especial, B patada
+	if joy >= 0 and joy in Input.get_connected_joypads():
+		var ax := Input.get_joy_axis(joy, JOY_AXIS_LEFT_X)
+		var ay := Input.get_joy_axis(joy, JOY_AXIS_LEFT_Y)
+		var jd := float(Input.is_joy_button_pressed(joy, JOY_BUTTON_DPAD_RIGHT)) - float(Input.is_joy_button_pressed(joy, JOY_BUTTON_DPAD_LEFT))
+		if jd == 0 and absf(ax) > 0.4:
+			jd = signf(ax)
+		if jd != 0:
+			inp.direction = jd
+		inp.crouch = inp.crouch or Input.is_joy_button_pressed(joy, JOY_BUTTON_DPAD_DOWN) or ay > 0.6
+		inp.attack = inp.attack or Input.is_joy_button_pressed(joy, JOY_BUTTON_X)
+		inp.special = inp.special or Input.is_joy_button_pressed(joy, JOY_BUTTON_Y)
+		inp.kick = inp.kick or Input.is_joy_button_pressed(joy, JOY_BUTTON_B)
+		jump_held = jump_held or Input.is_joy_button_pressed(joy, JOY_BUTTON_A)
+	inp.jump = jump_held and not jump_prev   # salta al apretar, no mientras se mantiene
+	jump_prev = jump_held
+	return inp
 
 # IA: se acerca, pega cuando está a tiro y a veces se cubre si le van a pegar.
 var ai_wait := 0.5
@@ -143,7 +186,7 @@ func ai_input(delta: float) -> Dictionary:
 			"retreat": return {direction = -toward}
 
 	# si le están por pegar, a veces se cubre
-	if opponent.is_attacking and dist < 190 and ai_action == "" and randf() < 0.04:
+	if opponent.is_attacking and dist < 190 and ai_action == "" and randf() < lerpf(0.02, 0.12, dificultad):
 		return start_ai("guard", 0.45)
 
 	if dist > attack_reach - 15:
@@ -151,13 +194,13 @@ func ai_input(delta: float) -> Dictionary:
 			ai_wait = 0.6
 			return {direction = toward, jump = true}
 		if ai_wait <= 0 and dist < special_reach - 10 and randf() < 0.02:
-			ai_wait = randf_range(0.8, 1.4)
+			ai_wait = randf_range(0.8, 1.4) * ritmo()
 			return {special = true}
 		return {direction = toward}
 
 	if ai_wait > 0:
 		return {}
-	ai_wait = randf_range(0.45, 1.0)
+	ai_wait = randf_range(0.45, 1.0) * ritmo()
 	var r := randf()
 	if r < 0.4:
 		return {attack = true}
@@ -168,6 +211,10 @@ func ai_input(delta: float) -> Dictionary:
 	elif r < 0.9:
 		return start_ai("guard", 0.5)
 	return start_ai("retreat", 0.35)
+
+## Multiplica las esperas de la IA: más dificultad, menos espera entre golpes.
+func ritmo() -> float:
+	return lerpf(1.3, 0.55, dificultad)
 
 func start_ai(action: String, time: float) -> Dictionary:
 	ai_action = action
@@ -205,7 +252,10 @@ func _on_frame_changed():
 		return   # está atrás
 	if absf(dx) > reach or absf(opponent.global_position.y - global_position.y) > 150:
 		return
-	opponent.take_hit(get(anim + "_damage"), facing)
+	var dmg: int = get(anim + "_damage")
+	if not is_player:
+		dmg = roundi(dmg * lerpf(0.85, 1.25, dificultad))   # la IA difícil pega más fuerte
+	opponent.take_hit(dmg, facing)
 
 func _on_animation_finished():
 	if String(sprite.animation) in GOLPES:

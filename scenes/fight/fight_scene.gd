@@ -60,9 +60,15 @@ func _process(delta):
 
 func _unhandled_input(event):
 	if event.is_action_pressed("ui_cancel"):
-		get_tree().change_scene_to_file(Partida.SELECT_SCENE)
+		# en la torre, ESC vuelve al menú; en los otros modos, a elegir luchadores
+		get_tree().change_scene_to_file(Partida.MENU_SCENE if Partida.modo == Partida.Modo.TORRE else Partida.SELECT_SCENE)
 	elif estado == Estado.FIN_COMBATE and event.is_action_pressed("ui_accept"):
-		get_tree().reload_current_scene()   # revancha
+		if Partida.modo == Partida.Modo.TORRE and wins.p1 >= rounds_to_win:
+			Partida.torre_piso += 1
+			Partida.torre_recien_ganado = true
+			get_tree().change_scene_to_file(Partida.TORRE_SCENE)
+		else:
+			get_tree().reload_current_scene()   # revancha (en la torre: reintentar el mismo piso)
 
 # ---------- rounds ----------
 
@@ -78,7 +84,10 @@ func start_round():
 	hud.set_time(round_time)
 
 	var final: bool = wins.p1 == rounds_to_win - 1 and wins.cpu == rounds_to_win - 1
-	hud.show_banner("ROUND FINAL" if final else "ROUND %d" % round_num)
+	var sub := ""
+	if Partida.modo == Partida.Modo.TORRE and round_num == 1:
+		sub = "JEFE FINAL" if Partida.es_jefe(Partida.torre_piso) else "PISO %d DE %d" % [Partida.torre_piso + 1, Partida.torre_rivales.size()]
+	hud.show_banner("ROUND FINAL" if final else "ROUND %d" % round_num, sub)
 	await wait(1.4)
 	hud.show_banner("¡PELEEN!", "", Color("f2c418"))
 	estado = Estado.PELEA
@@ -133,9 +142,22 @@ func end_match():
 	estado = Estado.FIN_COMBATE
 	var gano_jugador: bool = wins.p1 >= rounds_to_win
 	var f = player if gano_jugador else enemy
-	hud.show_banner("¡GANASTE!" if gano_jugador else "PERDISTE",
-		"%s gana el combate   ·   ENTER revancha   ·   ESC elegir otros" % f.fighter_name,
-		Color("f2c418") if gano_jugador else Color("ff5a4a"))
+	var oro := Color("f2c418")
+	var rojo := Color("ff5a4a")
+	match Partida.modo:
+		Partida.Modo.VERSUS:
+			hud.show_banner("¡GANA JUGADOR %d!" % (1 if gano_jugador else 2),
+				"%s gana el combate   ·   ENTER revancha   ·   ESC elegir otros" % f.fighter_name, oro)
+		Partida.Modo.TORRE:
+			if gano_jugador:
+				var ultimo := Partida.es_jefe(Partida.torre_piso)
+				hud.show_banner("¡GANASTE!", "ENTER %s   ·   ESC menú" % ("ver el final" if ultimo else "subir al próximo piso"), oro)
+			else:
+				hud.show_banner("PERDISTE", "ENTER reintentar el piso   ·   ESC menú", rojo)
+		_:
+			hud.show_banner("¡GANASTE!" if gano_jugador else "PERDISTE",
+				"%s gana el combate   ·   ENTER revancha   ·   ESC elegir otros" % f.fighter_name,
+				oro if gano_jugador else rojo)
 
 func set_fighters_active(active: bool):
 	player.can_act = active
@@ -177,7 +199,17 @@ func spawn_fighters():
 	player = player_scene.instantiate()
 	enemy = enemy_scene.instantiate()
 	player.is_player = true
-	enemy.is_player = false
+	enemy.is_player = Partida.modo == Partida.Modo.VERSUS
+	enemy.dificultad = Partida.dificultad
+	if Partida.modo == Partida.Modo.VERSUS:
+		player.controls = "p1"
+		enemy.controls = "p2"
+		player.joy = 0
+		enemy.joy = 1
+	else:
+		player.joy = 0
+	if Partida.modo == Partida.Modo.TORRE and Partida.es_jefe(Partida.torre_piso):
+		enemy.max_health = roundi(enemy.max_health * 1.5)   # el jefe aguanta más
 	player.opponent = enemy
 	enemy.opponent = player
 

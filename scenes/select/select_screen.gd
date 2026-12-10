@@ -125,8 +125,9 @@ func build_ui():
 	stage_root.add_child(stage_name)
 
 	# luchadores grandes a los costados
-	preview["p1"] = side_preview(Vector2(150, 520), false, P1_COLOR, "JUGADOR")
-	preview["cpu"] = side_preview(Vector2(1002, 520), true, CPU_COLOR, "RIVAL")
+	var versus := Partida.modo == Partida.Modo.VERSUS
+	preview["p1"] = side_preview(Vector2(150, 520), false, P1_COLOR, "JUGADOR 1" if versus else "JUGADOR")
+	preview["cpu"] = side_preview(Vector2(1002, 520), true, CPU_COLOR, "JUGADOR 2" if versus else "RIVAL")
 
 func side_preview(feet: Vector2, flip: bool, color: Color, who: String) -> Dictionary:
 	var spr := AnimatedSprite2D.new()
@@ -185,10 +186,13 @@ func refresh():
 	stage_root.visible = eligiendo_escenario
 	match paso:
 		Paso.LUCHADOR:
-			title.text = "ELEGÍ TU LUCHADOR"
-			hint.text = "← → ↑ ↓ moverse    ENTER / J elegir    R al azar"
+			match Partida.modo:
+				Partida.Modo.VERSUS: title.text = "JUGADOR 1: ELEGÍ TU LUCHADOR"
+				Partida.Modo.TORRE: title.text = "LA TORRE: ELEGÍ TU LUCHADOR"
+				_: title.text = "ELEGÍ TU LUCHADOR"
+			hint.text = "← → ↑ ↓ moverse    ENTER / J elegir    R al azar    ESC menú"
 		Paso.RIVAL:
-			title.text = "ELEGÍ AL RIVAL"
+			title.text = "JUGADOR 2: ELEGÍ TU LUCHADOR" if Partida.modo == Partida.Modo.VERSUS else "ELEGÍ AL RIVAL"
 			hint.text = "← → ↑ ↓ moverse    ENTER / J elegir    R al azar    ESC volver"
 		Paso.ESCENARIO:
 			title.text = "ELEGÍ EL ESCENARIO"
@@ -285,6 +289,10 @@ func confirm():
 	match paso:
 		Paso.LUCHADOR:
 			p1 = cursor
+			if Partida.modo == Partida.Modo.TORRE:
+				Partida.nueva_torre(p1)
+				get_tree().change_scene_to_file(Partida.TORRE_SCENE)
+				return
 			paso = Paso.RIVAL
 			cursor = (p1 + 1) % fighters.size()
 		Paso.RIVAL:
@@ -297,6 +305,9 @@ func confirm():
 
 func back():
 	match paso:
+		Paso.LUCHADOR:
+			get_tree().change_scene_to_file(Partida.MENU_SCENE)
+			return
 		Paso.RIVAL:
 			cursor = p1
 			p1 = -1
@@ -311,4 +322,5 @@ func start_fight():
 	Partida.player_scene = fighters[p1].scene
 	Partida.enemy_scene = fighters[cpu].scene
 	Partida.stage_scene = stages[stage_idx].scene
+	Partida.dificultad = 0.4
 	get_tree().change_scene_to_file(Partida.FIGHT_SCENE)
