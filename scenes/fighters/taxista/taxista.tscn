@@ -53,6 +53,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/taxista/jump/9.png" id="n_jump9"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/taxista/jump/10.png" id="n_jump10"]
 
+
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/taxista/walk/1.png" id="n_walk1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/taxista/walk/2.png" id="n_walk2"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/taxista/walk/3.png" id="n_walk3"]

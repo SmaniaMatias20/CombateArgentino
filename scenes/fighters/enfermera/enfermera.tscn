@@ -35,6 +35,7 @@
 
 
 
+
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/victoria/1.png" id="n_victoria1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/victoria/2.png" id="n_victoria2"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/enfermera/victoria/3.png" id="n_victoria3"]

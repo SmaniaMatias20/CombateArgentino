@@ -63,11 +63,15 @@ def figuras(rgb, y0, y1):
         alfa = (~f).astype(np.uint8) * 255   # lo oscuro (pantalón, casco) es figura: solo se saca el verde
         # saca el reflejo verde de los bordes
         r, g, bb = sub[..., 0], sub[..., 1], sub[..., 2]
-        # blanco teñido de verde (guantes, zapatillas): vuelve a blanco/gris claro
-        tenido = (g > np.maximum(r, bb) + 15) & (g > 110) & (r > 55) & (bb > 55)
+        # partes teñidas de verde por el fondo (guantes, puños, zapatillas): piel vuelve a piel, lo claro a gris
+        tenido = (g > np.maximum(r, bb) + 15) & (g > 90)
+        piel = tenido & (r > bb + 25)
+        gris = tenido & ~piel
         claro = (np.maximum(r, bb) * 0.3 + g * 0.7).astype(int)
+        sub[..., 1] = np.where(piel, (r * 0.72).astype(int), sub[..., 1])
+        sub[..., 2] = np.where(piel, (r * 0.5).astype(int), sub[..., 2])
         for c in range(3):
-            sub[..., c] = np.where(tenido, np.minimum(255, claro + 10), sub[..., c])
+            sub[..., c] = np.where(gris, np.minimum(255, claro + 10), sub[..., c])
         g = sub[..., 1]
         g2 = np.minimum(g, np.maximum(sub[..., 0], sub[..., 2]) + 3)
         sub[..., 1] = g2
