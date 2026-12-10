@@ -2,19 +2,15 @@ extends CanvasLayer
 ## Menú de pausa de la pelea. Se abre con ESC (o Start en el joystick) y congela todo menos a sí mismo.
 
 const ORO := Color("f2c418")
-const CONTROLES := """CONTRA LA PC / TORRE
-← →  moverse     ENTER / ESPACIO  saltar     SHIFT  agacharse
-J  golpe     L  patada     K  especial     I  lanzar     O  súper
-
-VERSUS
-Jugador 1:  A D moverse   W saltar   S agacharse   F golpe   H patada   G especial   R lanzar   E súper
-Jugador 2:  ← → moverse   ↑ saltar   ↓ agacharse   J golpe   L patada   K especial   I lanzar   O súper
-
-JOYSTICK
-cruceta / palanca moverse   A saltar   X golpe   B patada   Y especial   RB lanzar   LB súper   START pausa
-
-Para cubrirse: agacharse o caminar hacia atrás.
-La barra de SÚPER se carga pegando y recibiendo golpes: cuando titila, está lista."""
+func texto_controles() -> String:
+	return "\n".join([
+		"UN JUGADOR", Partida.resumen_teclas("solo"), "",
+		"VERSUS: JUGADOR 1", Partida.resumen_teclas("p1"), "",
+		"VERSUS: JUGADOR 2", Partida.resumen_teclas("p2"), "",
+		"JOYSTICK", "cruceta / palanca moverse   A saltar   X golpe   B patada   Y especial   RB lanzar   LB súper   START pausa", "",
+		"Para cubrirse: agacharse o caminar hacia atrás. Las teclas se cambian en Opciones > Controles.",
+		"La barra de SÚPER se carga pegando y recibiendo golpes: cuando titila, está lista.",
+		"Combos: si el golpe conecta, seguí con patada y después especial (y la súper si está llena)."])
 
 var opciones: Array = []   # [{texto, accion}]
 var items: Array[Label] = []
@@ -54,7 +50,8 @@ func _ready():
 	var t := label("CONTROLES", 40, Vector2(0, 60), Vector2(1152, 50))
 	t.modulate = ORO
 	panel_controles.add_child(t)
-	var c := label(CONTROLES, 17, Vector2(80, 130), Vector2(992, 400))
+	var c := label(texto_controles(), 15, Vector2(40, 120), Vector2(1072, 440))
+	c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	panel_controles.add_child(c)
 	var v := label("ESC / ENTER volver", 15, Vector2(0, 580), Vector2(1152, 24))
 	v.modulate = Color(1, 1, 1, 0.6)

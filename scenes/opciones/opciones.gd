@@ -2,10 +2,10 @@ extends Control
 ## Opciones: ↑ ↓ elegir fila, ← → cambiar valor. Se guardan solas al cambiar.
 
 const ORO := Color("f2c418")
-const FILAS := ["dificultad", "tiempo", "rounds", "pantalla_completa", "borrar", "volver"]
+const FILAS := ["dificultad", "tiempo", "rounds", "pantalla_completa", "controles", "borrar", "volver"]
 const TITULOS := {dificultad = "DIFICULTAD (CONTRA LA PC)", tiempo = "TIEMPO POR ROUND",
 	rounds = "ROUNDS PARA GANAR", pantalla_completa = "PANTALLA COMPLETA",
-	borrar = "BORRAR PROGRESO", volver = "VOLVER"}
+	controles = "CONTROLES (CAMBIAR TECLAS)", borrar = "BORRAR PROGRESO", volver = "VOLVER"}
 
 var cursor := 0
 var items: Array[Label] = []
@@ -21,7 +21,7 @@ func _ready():
 	t.modulate = ORO
 	add_child(t)
 	for i in FILAS.size():
-		var l := label("", 26, Vector2(0, 150 + i * 62), Vector2(1152, 44))
+		var l := label("", 26, Vector2(0, 130 + i * 56), Vector2(1152, 44))
 		add_child(l)
 		items.append(l)
 	aviso = label("", 16, Vector2(0, 540), Vector2(1152, 26))
@@ -97,6 +97,7 @@ func _unhandled_input(event: InputEvent):
 	elif event.is_action("ui_accept") or (event is InputEventKey and event.keycode == KEY_J):
 		match FILAS[cursor]:
 			"volver": get_tree().change_scene_to_file(Partida.MENU_SCENE)
+			"controles": get_tree().change_scene_to_file(Partida.CONTROLES_SCENE)
 			"pantalla_completa": cambiar(1)
 			"borrar":
 				if confirmar_borrado:

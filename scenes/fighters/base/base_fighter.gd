@@ -195,12 +195,11 @@ func deformar(factor: Vector2, tiempo: float):
 
 # ---------- entrada ----------
 
-# Teclas de cada esquema: izquierda, derecha, saltar, agacharse, golpe, especial, patada, lanzar, súper.
-const TECLAS := {
-	"p1": [KEY_A, KEY_D, KEY_W, KEY_S, KEY_F, KEY_G, KEY_H, KEY_R, KEY_E],
-	"p2": [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_J, KEY_K, KEY_L, KEY_I, KEY_O],
-}
+# Las teclas de cada esquema ("solo", "p1", "p2") se configuran en Opciones > Controles (ver Partida.teclas).
 var jump_prev := false
+
+func tecla(accion: String) -> bool:
+	return Input.is_key_pressed(Partida.teclas[controls][accion])
 
 func read_input(delta: float) -> Dictionary:
 	if modo_practica == "quieto":
@@ -209,31 +208,16 @@ func read_input(delta: float) -> Dictionary:
 		return {crouch = true}
 	if not is_player:
 		return ai_input(delta)
-	var inp: Dictionary
-	var jump_held := false
-	if controls == "solo":
-		inp = {
-			direction = Input.get_axis("ui_left", "ui_right"),
-			attack = Input.is_key_pressed(KEY_J),
-			kick = Input.is_key_pressed(KEY_L),
-			special = Input.is_key_pressed(KEY_K),
-			crouch = Input.is_key_pressed(KEY_SHIFT),
-			throw = Input.is_key_pressed(KEY_I),
-			super_golpe = Input.is_key_pressed(KEY_O),
-		}
-		jump_held = Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_SPACE)
-	else:
-		var k: Array = TECLAS[controls]
-		inp = {
-			direction = float(Input.is_key_pressed(k[1])) - float(Input.is_key_pressed(k[0])),
-			crouch = Input.is_key_pressed(k[3]),
-			attack = Input.is_key_pressed(k[4]),
-			special = Input.is_key_pressed(k[5]),
-			kick = Input.is_key_pressed(k[6]),
-			throw = Input.is_key_pressed(k[7]),
-			super_golpe = Input.is_key_pressed(k[8]),
-		}
-		jump_held = Input.is_key_pressed(k[2])
+	var inp := {
+		direction = float(tecla("derecha")) - float(tecla("izquierda")),
+		crouch = tecla("agacharse"),
+		attack = tecla("golpe"),
+		kick = tecla("patada"),
+		special = tecla("especial"),
+		throw = tecla("lanzar"),
+		super_golpe = tecla("super_golpe"),
+	}
+	var jump_held := tecla("saltar")
 	# joystick: cruceta o palanca izquierda, A salta, X golpe, Y especial, B patada, RB lanzar, LB súper
 	if joy >= 0 and joy in Input.get_connected_joypads():
 		var ax := Input.get_joy_axis(joy, JOY_AXIS_LEFT_X)

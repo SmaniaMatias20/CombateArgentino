@@ -4,7 +4,7 @@ extends Control
 const OPCIONES := [
 	{texto = "LA TORRE", ayuda = "Subí piso por piso venciendo rivales hasta llegar al jefe final."},
 	{texto = "CONTRA LA PC", ayuda = "Elegí tu luchador, el rival y el escenario. Una pelea suelta."},
-	{texto = "VERSUS", ayuda = "Dos jugadores.  J1: WASD + F G H, R lanza, E súper  ·  J2: flechas + J K L, I lanza, O súper  ·  o dos joysticks."},
+	{texto = "VERSUS", ayuda = "Dos jugadores en el mismo teclado o con dos joysticks. Las teclas se cambian en Opciones."},
 	{texto = "PRÁCTICA", ayuda = "Probá golpes y combos: vida infinita y súper siempre llena."},
 	{texto = "OPCIONES", ayuda = "Dificultad, tiempo por round, rounds y pantalla completa."},
 	{texto = "SALIR", ayuda = ""},

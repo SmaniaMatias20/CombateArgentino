@@ -22,6 +22,7 @@ var torre_recien_ganado := false   # para animar la subida al volver a la torre
 
 const MENU_SCENE := "res://scenes/menu/menu.tscn"
 const OPCIONES_SCENE := "res://scenes/opciones/opciones.tscn"
+const CONTROLES_SCENE := "res://scenes/opciones/controles.tscn"
 
 # ---------- opciones y progreso (se guardan en user://) ----------
 const ARCHIVO := "user://combate_argentino.cfg"
@@ -30,6 +31,48 @@ const TIEMPOS := [30, 45, 60, 99, 0]          # 0 = sin límite
 const ROUNDS := [1, 2, 3]                    # rounds para ganar
 ## Cuántas torres hay que ganar (con luchadores distintos) para el escenario secreto.
 const TORRES_PARA_SECRETO := 5
+
+# ---------- teclas ----------
+const ACCIONES := ["izquierda", "derecha", "saltar", "agacharse", "golpe", "patada", "especial", "lanzar", "super_golpe"]
+const NOMBRE_ACCION := {izquierda = "Izquierda", derecha = "Derecha", saltar = "Saltar", agacharse = "Agacharse / cubrirse",
+	golpe = "Golpe", patada = "Patada", especial = "Especial", lanzar = "Lanzar objeto", super_golpe = "Súper"}
+const ESQUEMAS := ["solo", "p1", "p2"]
+const NOMBRE_ESQUEMA := {solo = "UN JUGADOR (PC, TORRE, PRÁCTICA)", p1 = "VERSUS: JUGADOR 1", p2 = "VERSUS: JUGADOR 2"}
+const TECLAS_DEFECTO := {
+	solo = {izquierda = KEY_LEFT, derecha = KEY_RIGHT, saltar = KEY_SPACE, agacharse = KEY_SHIFT,
+		golpe = KEY_J, patada = KEY_L, especial = KEY_K, lanzar = KEY_I, super_golpe = KEY_O},
+	p1 = {izquierda = KEY_A, derecha = KEY_D, saltar = KEY_W, agacharse = KEY_S,
+		golpe = KEY_F, patada = KEY_H, especial = KEY_G, lanzar = KEY_R, super_golpe = KEY_E},
+	p2 = {izquierda = KEY_LEFT, derecha = KEY_RIGHT, saltar = KEY_UP, agacharse = KEY_DOWN,
+		golpe = KEY_J, patada = KEY_L, especial = KEY_K, lanzar = KEY_I, super_golpe = KEY_O},
+}
+var teclas := TECLAS_DEFECTO.duplicate(true)
+
+func nombre_tecla(codigo: int) -> String:
+	var n := OS.get_keycode_string(codigo)
+	var lindos := {"Left": "←", "Right": "→", "Up": "↑", "Down": "↓", "Space": "Espacio", "Shift": "Shift",
+		"Enter": "Enter", "Ctrl": "Ctrl", "Alt": "Alt", "Tab": "Tab"}
+	return lindos.get(n, n)
+
+## Cambia una tecla; si ya la usaba otra acción del mismo esquema, las intercambia.
+func asignar_tecla(esquema: String, accion: String, codigo: int):
+	var t: Dictionary = teclas[esquema]
+	for a in t:
+		if a != accion and t[a] == codigo:
+			t[a] = t[accion]
+	t[accion] = codigo
+	guardar()
+
+func restaurar_teclas(esquema: String):
+	teclas[esquema] = TECLAS_DEFECTO[esquema].duplicate()
+	guardar()
+
+## Texto con las teclas de un esquema, para la pausa.
+func resumen_teclas(esquema: String) -> String:
+	var partes := []
+	for a in ACCIONES:
+		partes.append("%s %s" % [nombre_tecla(teclas[esquema][a]), NOMBRE_ACCION[a].split(" /")[0].to_lower()])
+	return "   ".join(partes)
 
 var opciones := {dificultad = 1, tiempo = 2, rounds = 1, pantalla_completa = false}
 var torres_ganadas: Array = []               # ids de luchadores que ganaron la torre
@@ -50,12 +93,19 @@ func cargar():
 	for k in opciones:
 		opciones[k] = cf.get_value("opciones", k, opciones[k])
 	torres_ganadas = cf.get_value("progreso", "torres_ganadas", [])
+	for e in ESQUEMAS:
+		var guardadas: Dictionary = cf.get_value("teclas", e, {})
+		for a in ACCIONES:
+			if guardadas.has(a):
+				teclas[e][a] = guardadas[a]
 
 func guardar():
 	var cf := ConfigFile.new()
 	for k in opciones:
 		cf.set_value("opciones", k, opciones[k])
 	cf.set_value("progreso", "torres_ganadas", torres_ganadas)
+	for e in ESQUEMAS:
+		cf.set_value("teclas", e, teclas[e])
 	cf.save(ARCHIVO)
 
 func aplicar_pantalla():
