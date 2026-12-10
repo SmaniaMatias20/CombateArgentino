@@ -3,13 +3,8 @@
 [ext_resource type="Script" uid="uid://oblh4hmuf6vy" path="res://scenes/fighters/base/base_fighter.gd" id="1_base"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/idle/1.png" id="2_idle1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/idle/2.png" id="3_idle2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/walk/1.png" id="4_walk1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/walk/2.png" id="5_walk2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/walk/3.png" id="6_walk3"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/walk/4.png" id="7_walk4"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/crouch/1.png" id="8_crouch1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/crouch/2.png" id="9_crouch2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/jump/1.png" id="10_jump1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/special/1.png" id="11_special1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/special/2.png" id="12_special2"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/special/3.png" id="13_special3"]
@@ -37,6 +32,30 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/ko/5.png" id="35_ko5"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/ko/6.png" id="36_ko6"]
 
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/walk/1.png" id="n_walk1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/walk/2.png" id="n_walk2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/walk/3.png" id="n_walk3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/walk/4.png" id="n_walk4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/walk/5.png" id="n_walk5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/walk/6.png" id="n_walk6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/walk/7.png" id="n_walk7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/jump/1.png" id="n_jump1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/jump/2.png" id="n_jump2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/jump/3.png" id="n_jump3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/jump/4.png" id="n_jump4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/jump/5.png" id="n_jump5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/jump/6.png" id="n_jump6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/jump/7.png" id="n_jump7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/jump/8.png" id="n_jump8"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/victoria/1.png" id="n_victoria1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/victoria/2.png" id="n_victoria2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/victoria/3.png" id="n_victoria3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/victoria/4.png" id="n_victoria4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/victoria/5.png" id="n_victoria5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/victoria/6.png" id="n_victoria6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/victoria/7.png" id="n_victoria7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gendarme/victoria/8.png" id="n_victoria8"]
+
 [sub_resource type="SpriteFrames" id="SpriteFrames_1"]
 animations = [{
 "frames": [{
@@ -52,20 +71,29 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("4_walk1")
+"texture": ExtResource("n_walk1")
 }, {
 "duration": 1.0,
-"texture": ExtResource("5_walk2")
+"texture": ExtResource("n_walk2")
 }, {
 "duration": 1.0,
-"texture": ExtResource("6_walk3")
+"texture": ExtResource("n_walk3")
 }, {
 "duration": 1.0,
-"texture": ExtResource("7_walk4")
+"texture": ExtResource("n_walk4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_walk5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_walk6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_walk7")
 }],
 "loop": true,
 "name": &"walk",
-"speed": 8.0
+"speed": 12.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -80,11 +108,32 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("10_jump1")
+"texture": ExtResource("n_jump1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_jump2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_jump3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_jump4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_jump5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_jump6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_jump7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_jump8")
 }],
 "loop": false,
 "name": &"jump",
-"speed": 8.0
+"speed": 14.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -193,6 +242,35 @@ animations = [{
 "loop": false,
 "name": &"ko",
 "speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("n_victoria1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_victoria2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_victoria3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_victoria4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_victoria5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_victoria6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_victoria7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_victoria8")
+}],
+"loop": false,
+"name": &"victoria",
+"speed": 10.0
 }]
 
 [sub_resource type="RectangleShape2D" id="Shape_standard"]
