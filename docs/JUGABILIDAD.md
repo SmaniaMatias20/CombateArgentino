@@ -64,7 +64,7 @@ Todos: castigan golpes errados, pegan patada si les caés de un salto, saltan ob
 | Rounds para ganar | 1, 2 o 3 | 2 |
 | Pantalla completa | Sí / No | No |
 
-Se guardan en `user://combate_argentino.cfg` (en Windows: `%APPDATA%\Godot\app_userdata\Combate Argentino`).
+Se guardan en `user://combate_argentino.cfg` (en Windows: `%APPDATA%\Godot\app_userdata\CombateArgentino`).
 
 ## La Torre
 
