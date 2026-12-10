@@ -11,6 +11,8 @@ extends Node2D
 
 const STAGES_DIR := "res://scenes/fight/stages/"
 const HUD := preload("res://scenes/fight/hud.gd")
+const PAUSA := preload("res://scenes/fight/pausa.gd")
+const CLIMA := preload("res://scenes/fight/clima.gd")
 ## Efectos de golpe: tiras de 9 cuadros de 176x176 en assets/fx/.
 const FX_DIR := "res://assets/fx/"
 const FX_LISTA := ["fuego", "corte_azul", "salpicadura", "polvo", "lineas", "estrella_azul",
@@ -35,6 +37,7 @@ var stage
 var player
 var enemy
 var hud
+var pausa
 var estado := Estado.PRESENTACION
 var round_num := 0
 var wins := {p1 = 0, cpu = 0}
@@ -55,6 +58,11 @@ func _ready():
 
 	hud = HUD.new()
 	add_child(hud)
+	pausa = PAUSA.new()
+	add_child(pausa)
+	var clima = CLIMA.new()
+	clima.preparar(stage_id(), stage.get_node_or_null("camera"))
+	add_child(clima)
 	hud.set_fighter("p1", player)
 	hud.set_fighter("cpu", enemy)
 	player.health_changed.connect(func(c, m): hud.set_health("p1", c, m))
@@ -87,8 +95,11 @@ func _process(delta):
 			end_round(true)
 
 func _unhandled_input(event):
-	if event.is_action_pressed("ui_cancel"):
-		# en la torre, ESC vuelve al menú; en los otros modos, a elegir luchadores
+	var pide_pausa: bool = event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START)
+	if pide_pausa and estado != Estado.FIN_COMBATE:
+		pausa.abrir()
+	elif pide_pausa:
+		# terminada la pelea, ESC sale: en la torre al menú, en los otros modos a elegir luchadores
 		get_tree().change_scene_to_file(Partida.MENU_SCENE if Partida.modo == Partida.Modo.TORRE else Partida.SELECT_SCENE)
 	elif estado == Estado.FIN_COMBATE and event.is_action_pressed("ui_accept"):
 		if Partida.modo == Partida.Modo.TORRE and wins.p1 >= rounds_to_win:
@@ -125,7 +136,7 @@ func on_golpe(punto: Vector2, golpe: String, bloqueado: bool, ko: bool):
 		efecto("grieta", piso, 1.2)
 		efecto("polvo", piso, 1.0)
 		# estrellitas de mareo cuando ya está en el piso
-		get_tree().create_timer(0.9, true, false, true).timeout.connect(func():
+		get_tree().create_timer(0.9, false, false, true).timeout.connect(func():
 			var caido = enemy if enemy.is_ko else player
 			efecto("estrellas_mareo", caido.global_position + Vector2(0, -45), 0.8))
 	else:
@@ -285,7 +296,7 @@ func set_fighters_active(active: bool):
 
 ## Espera en segundos reales (no la afecta la cámara lenta).
 func wait(seconds: float):
-	await get_tree().create_timer(seconds, true, false, true).timeout
+	await get_tree().create_timer(seconds, false, false, true).timeout   # se frena en la pausa
 
 # ---------- armado ----------
 
@@ -339,6 +350,10 @@ func spawn_fighters():
 	add_child(player)
 	add_child(enemy)
 
+## "obelisco", "bariloche", ... (sale del nombre del archivo del escenario).
+func stage_id() -> String:
+	return stage.scene_file_path.get_file().trim_prefix("stage_").trim_suffix(".tscn") if stage else ""
+
 # Todos los escenarios de la carpeta (menos la base).
 func all_stages() -> Array[PackedScene]:
 	var out: Array[PackedScene] = []
@@ -350,3 +365,4 @@ func all_stages() -> Array[PackedScene]:
 # Si se sale de la pelea en pleno congelado o cámara lenta, el juego vuelve a velocidad normal.
 func _exit_tree():
 	Engine.time_scale = 1.0
+	get_tree().paused = false
