@@ -214,6 +214,90 @@ def figuras_sueltas(img, fila, filas, margen_izq, tol=14):
     return figs
 
 
+def _sin_verde(img):
+    """Fondo verde de croma: lo vuelve transparente, suaviza los bordes y les saca el reflejo verde."""
+    img = img.convert('RGBA')
+    px = img.load()
+    w, h = img.size
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            d = g - max(r, b)
+            if d > 90:
+                px[x, y] = (0, 0, 0, 0)
+            elif d > 25:
+                px[x, y] = (r, max(r, b), b, int(255 * (90 - d) / 65))
+            elif d > 0:
+                px[x, y] = (r, max(r, b), b, a)
+    # líneas que separan las filas: renglones opacos de punta a punta
+    for y in range(h):
+        if sum(1 for x in range(0, w, 4) if px[x, y][3] > 40) > w / 4 * 0.95:
+            for x in range(w):
+                px[x, y] = (0, 0, 0, 0)
+    return img
+
+
+def figuras_croma(img, filas):
+    """Hoja de un solo personaje sobre verde: {fila * 100 + n: figura}, n contado de izquierda a derecha.
+    Las manchas chicas (chispas, billetes, el lazo) se pegan a la figura más cercana de su fila."""
+    img = _sin_verde(img)
+    px = img.load()
+    grupos = _manchas_alfa(img, 40)
+    rh = img.height / filas
+    out = {}
+    for f in range(filas):
+        y0, y1 = f * rh, (f + 1) * rh
+        def centro_y(g):
+            return (min(p[1] for p in g) + max(p[1] for p in g)) / 2
+        grandes = sorted([g for g in grupos if len(g) > 1500 and y0 <= centro_y(g) < y1], key=lambda g: min(p[0] for p in g))
+        cajas = [(min(p[0] for p in g), max(p[0] for p in g), min(p[1] for p in g), max(p[1] for p in g)) for g in grandes]
+        extra = [[] for _ in grandes]
+        for g in grupos:
+            if len(g) > 1500 or len(g) < 12:
+                continue
+            cx = sum(p[0] for p in g) / len(g)
+            cy = sum(p[1] for p in g) / len(g)
+            if not y0 <= cy < y1:
+                continue
+            dist = [max(a - cx, 0, cx - b) + max(c - cy, 0, cy - d) for a, b, c, d in cajas]
+            k = dist.index(min(dist))
+            if dist[k] < 120:
+                extra[k].extend(g)
+        for n, (g, e) in enumerate(zip(grandes, extra), 1):
+            pts = g + e
+            x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts)
+            yy0, yy1 = min(p[1] for p in pts), max(p[1] for p in pts)
+            fig = Image.new('RGBA', (x1 - x0 + 1, yy1 - yy0 + 1), (0, 0, 0, 0))
+            fp = fig.load()
+            for x, y in pts:
+                fp[x - x0, y - yy0] = px[x, y]
+            out[(f + 1) * 100 + n] = fig
+    return out
+
+
+def _manchas_alfa(img, umbral):
+    """Como _manchas, pero cuenta como figura solo lo que tiene alfa >= umbral (los bordes suaves no unen figuras)."""
+    w, h = img.size
+    px = img.load()
+    vis = bytearray(w * h)
+    out = []
+    for sy in range(h):
+        for sx in range(w):
+            if px[sx, sy][3] < umbral or vis[sy * w + sx]:
+                continue
+            pts, q = [], deque([(sx, sy)])
+            vis[sy * w + sx] = 1
+            while q:
+                x, y = q.popleft()
+                pts.append((x, y))
+                for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if 0 <= nx < w and 0 <= ny < h and px[nx, ny][3] >= umbral and not vis[ny * w + nx]:
+                        vis[ny * w + nx] = 1
+                        q.append((nx, ny))
+            out.append(pts)
+    return out
+
+
 # ---------------------------------------------------------------- poses inventadas
 
 def respira(fig):
@@ -289,6 +373,8 @@ def escena(L, anims, frame_h, ground, scale):
         fps, loop = ANIMS[anim]
         bloques.append('{\n"frames": [%s],\n"loop": %s,\n"name": &"%s",\n"speed": %.1f\n}' % (', '.join(fr), 'true' if loop else 'false', anim, fps))
     s = L['stats']
+    # cuadro (desde 0) en el que conecta cada golpe
+    golpes = [f'{a}_hit_frame = {i}' for a, i in L.get('golpe', {}).items()]
     return '\n'.join([
         '[gd_scene format=3 uid="%s"]' % uid if uid else '[gd_scene format=3]', '',
         *ext, '',
@@ -299,7 +385,7 @@ def escena(L, anims, frame_h, ground, scale):
         f'[node name="{L["id"]}" type="CharacterBody2D"]',
         'script = ExtResource("1_base")',
         f'fighter_name = "{L["nombre"]}"',
-        f'speed = {s["speed"]}', f'jump_force = {s["jump_force"]}', f'max_health = {s["max_health"]}', '',
+        f'speed = {s["speed"]}', f'jump_force = {s["jump_force"]}', f'max_health = {s["max_health"]}', *golpes, '',
         '[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]',
         'texture_filter = 2',
         f'scale = Vector2({scale:g}, {scale:g})',
@@ -322,7 +408,7 @@ def armar(L, figs):
         out[anim] = []
         for c in lista:
             num, ef = (c, ()) if isinstance(c, int) else (c[0], c[1:])
-            fig, sube = figs[num - 1].copy(), 0
+            fig, sube = (figs[num] if isinstance(figs, dict) else figs[num - 1]).copy(), 0
             if L.get('sin_logo'):
                 fig = sin_logo(fig)
             if ef and ef[0] == 'respira':
@@ -347,11 +433,17 @@ def main():
         img = cache[L['hoja']]
         if hoja['tipo'] == 'grilla':
             figs = figuras_grilla(img, L['fila'], hoja['columnas'], hoja['filas'])
+        elif hoja['tipo'] == 'croma':
+            figs = figuras_croma(img, hoja['filas'])
         else:
             figs = figuras_sueltas(img, L['fila'], hoja['filas'], hoja['margen_izq'])
         res[L['id']] = armar(L, figs)
-        altos.setdefault(L['hoja'], []).append(figs[0].height)
-        print(f"{L['id']}: {len(figs)} figuras en la fila {L['fila']} de {hoja['archivo']}")
+        if hoja['tipo'] == 'croma':
+            # hoja propia: la escala sale del alto de su primer cuadro de "quieto" y del alto que pida el plantel
+            altos[L['hoja']] = [res[L['id']]['idle'][0][0].height * ALTO_PANTALLA / L.get('alto', ALTO_PANTALLA)]
+        else:
+            altos.setdefault(L['hoja'], []).append(figs[0].height)
+        print(f"{L['id']}: {len(figs)} figuras en {hoja['archivo']}")
 
     # escala por hoja: el luchador parado mide ALTO_PANTALLA en promedio (y se respetan las diferencias de altura)
     escala = {h: round(ALTO_PANTALLA / (sum(v) / len(v)), 2) for h, v in altos.items()}

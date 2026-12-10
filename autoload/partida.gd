@@ -13,14 +13,13 @@ const STAGES_DIR := "res://scenes/fight/stages/"
 
 # Nombres lindos de los escenarios (si falta alguno se arma con el nombre del archivo).
 const STAGE_NAMES := {
-	"la_boca": "La Boca", "obelisco": "Obelisco", "estadio": "El Estadio",
-	"plaza_de_mayo": "Plaza de Mayo", "puerto_madero": "Puerto Madero", "barrio": "El Barrio",
-	"bombonera": "La Bombonera", "estancia": "La Estancia", "caminito": "Caminito",
-	"gruas": "Las Grúas", "congreso": "Congreso", "chalten": "El Chaltén",
-	"santa_fe": "Av. Santa Fe", "independiente": "Avellaneda", "san_telmo": "San Telmo",
-	"dique": "El Dique", "retiro": "Retiro",
-	"lugano": "Lugano", "mataderos": "Mataderos", "palermo": "Palermo",
-	"caballito": "Caballito", "villa_crespo": "Villa Crespo", "recoleta": "Recoleta",
+	"obelisco": "Obelisco", "caminito": "Caminito", "casa_rosada": "Casa Rosada",
+	"villa_31": "Villa 31", "bariloche": "Bariloche", "boliche": "El Boliche",
+	"iguazu": "Cataratas del Iguazú", "mar_del_plata": "Mar del Plata", "purmamarca": "Purmamarca",
+	"perito_moreno": "Glaciar Perito Moreno",
+	"retiro": "Terminal de Retiro",
+	"hospital": "Hospital Público",
+	"estacion": "Estación de Servicio",
 }
 
 ## [{id, scene, name, frames}] de todos los luchadores (cada carpeta con <id>/<id>.tscn, menos base).

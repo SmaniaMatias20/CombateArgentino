@@ -21,34 +21,24 @@ BASE = '[ext_resource type="PackedScene" uid="uid://ds4jn8ipxxwwa" path="res://s
 # Collages de 2 columnas x 3 filas separadas por líneas blancas: los casilleros se detectan solos.
 # id, nombre del nodo, archivo de origen, casillero (columna, fila) o None si la imagen es un solo escenario
 ESCENARIOS = [
-    ('la_boca', 'LaBoca', 'escenario_la_boca.png', None),
-    ('obelisco', 'Obelisco', 'escenarios_collage.png', (1, 0)),
-    ('estadio', 'Estadio', 'escenarios_collage.png', (0, 1)),
-    ('plaza_de_mayo', 'PlazaDeMayo', 'escenarios_collage.png', (1, 1)),
-    ('puerto_madero', 'PuertoMadero', 'escenarios_collage.png', (0, 2)),
-    ('barrio', 'Barrio', 'escenarios_collage.png', (1, 2)),
-    ('bombonera', 'Bombonera', 'escenarios_collage_2.png', (0, 0)),
-    ('estancia', 'Estancia', 'escenarios_collage_2.png', (1, 0)),
-    ('caminito', 'Caminito', 'escenarios_collage_2.png', (0, 1)),
-    ('gruas', 'Gruas', 'escenarios_collage_2.png', (1, 1)),
-    ('congreso', 'Congreso', 'escenarios_collage_2.png', (0, 2)),
-    ('chalten', 'Chalten', 'escenarios_collage_3.png', (0, 0)),
-    ('santa_fe', 'SantaFe', 'escenarios_collage_3.png', (1, 0)),
-    ('independiente', 'Independiente', 'escenarios_collage_3.png', (0, 1)),
-    ('san_telmo', 'SanTelmo', 'escenarios_collage_3.png', (1, 1)),
-    ('dique', 'Dique', 'escenarios_collage_3.png', (0, 2)),
-    ('retiro', 'Retiro', 'escenarios_collage_3.png', (1, 2)),
-    ('lugano', 'Lugano', 'escenarios_collage_4.png', (0, 0)),
-    ('mataderos', 'Mataderos', 'escenarios_collage_4.png', (1, 0)),
-    ('palermo', 'Palermo', 'escenarios_collage_4.png', (0, 1)),
-    ('caballito', 'Caballito', 'escenarios_collage_4.png', (1, 1)),
-    ('villa_crespo', 'VillaCrespo', 'escenarios_collage_4.png', (0, 2)),
-    ('recoleta', 'Recoleta', 'escenarios_collage_4.png', (1, 2)),
+    ('obelisco', 'Obelisco', 'escenario_obelisco.png', None),
+    ('caminito', 'Caminito', 'escenario_caminito.png', None),
+    ('casa_rosada', 'CasaRosada', 'escenario_casa_rosada.png', None),
+    ('villa_31', 'Villa31', 'escenario_villa_31.png', None),
+    ('bariloche', 'Bariloche', 'escenario_bariloche.png', None),
+    ('boliche', 'Boliche', 'escenario_boliche.png', None),
+    ('iguazu', 'Iguazu', 'escenario_iguazu.png', None),
+    ('mar_del_plata', 'MarDelPlata', 'escenario_mar_del_plata.png', None),
+    ('purmamarca', 'Purmamarca', 'escenario_purmamarca.png', None),
+    ('perito_moreno', 'PeritoMoreno', 'escenario_perito_moreno.png', None),
+    ('retiro', 'Retiro', 'escenario_retiro.png', None),
+    ('hospital', 'Hospital', 'escenario_hospital.png', None),
+    ('estacion', 'Estacion', 'escenario_estacion.png', None),
 ]
 
 # Collages con el nombre del lugar escrito arriba a la izquierda de cada casillero: (ancho, alto) del cartel.
 # Se tapa copiando encima lo que hay justo a la derecha (cielo, árboles).
-CARTELES = {'escenarios_collage_4.png': (245, 72)}
+CARTELES = {}
 
 
 def casilleros(img):

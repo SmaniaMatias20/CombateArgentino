@@ -3,18 +3,47 @@
 [ext_resource type="Script" uid="uid://oblh4hmuf6vy" path="res://scenes/fighters/base/base_fighter.gd" id="1_base"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/idle/1.png" id="2_idle1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/idle/2.png" id="3_idle2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/1.png" id="4_walk1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/2.png" id="5_walk2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/3.png" id="6_walk3"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/4.png" id="7_walk4"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/crouch/1.png" id="8_crouch1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/jump/1.png" id="9_jump1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/attack/1.png" id="10_attack1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/attack/2.png" id="11_attack2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/attack/3.png" id="12_attack3"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/special/1.png" id="13_special1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/special/2.png" id="14_special2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/special/3.png" id="15_special3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/idle/3.png" id="4_idle3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/idle/4.png" id="5_idle4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/idle/5.png" id="6_idle5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/1.png" id="7_walk1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/2.png" id="8_walk2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/3.png" id="9_walk3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/4.png" id="10_walk4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/5.png" id="11_walk5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/walk/6.png" id="12_walk6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/crouch/1.png" id="13_crouch1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/crouch/2.png" id="14_crouch2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/jump/1.png" id="15_jump1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/jump/2.png" id="16_jump2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/jump/3.png" id="17_jump3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/jump/4.png" id="18_jump4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/attack/1.png" id="19_attack1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/attack/2.png" id="20_attack2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/attack/3.png" id="21_attack3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/attack/4.png" id="22_attack4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/kick/1.png" id="23_kick1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/kick/2.png" id="24_kick2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/kick/3.png" id="25_kick3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/kick/4.png" id="26_kick4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/kick/5.png" id="27_kick5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/special/1.png" id="28_special1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/special/2.png" id="29_special2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/special/3.png" id="30_special3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/special/4.png" id="31_special4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/special/5.png" id="32_special5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/special/6.png" id="33_special6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/hurt/1.png" id="34_hurt1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/hurt/2.png" id="35_hurt2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/hurt/3.png" id="36_hurt3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/block/1.png" id="37_block1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/block/2.png" id="38_block2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/ko/1.png" id="39_ko1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/ko/2.png" id="40_ko2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/ko/3.png" id="41_ko3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/ko/4.png" id="42_ko4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/ko/5.png" id="43_ko5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/gaucho/ko/6.png" id="44_ko6"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_1"]
 animations = [{
@@ -24,6 +53,15 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": ExtResource("3_idle2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_idle3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_idle4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_idle5")
 }],
 "loop": true,
 "name": &"idle",
@@ -31,16 +69,22 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("4_walk1")
+"texture": ExtResource("7_walk1")
 }, {
 "duration": 1.0,
-"texture": ExtResource("5_walk2")
+"texture": ExtResource("8_walk2")
 }, {
 "duration": 1.0,
-"texture": ExtResource("6_walk3")
+"texture": ExtResource("9_walk3")
 }, {
 "duration": 1.0,
-"texture": ExtResource("7_walk4")
+"texture": ExtResource("10_walk4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("11_walk5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("12_walk6")
 }],
 "loop": true,
 "name": &"walk",
@@ -48,29 +92,44 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("8_crouch1")
+"texture": ExtResource("13_crouch1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("14_crouch2")
 }],
-"loop": true,
+"loop": false,
 "name": &"crouch",
-"speed": 5.0
+"speed": 12.0
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("9_jump1")
+"texture": ExtResource("15_jump1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("16_jump2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("17_jump3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("18_jump4")
 }],
-"loop": true,
+"loop": false,
 "name": &"jump",
-"speed": 5.0
+"speed": 8.0
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("10_attack1")
+"texture": ExtResource("19_attack1")
 }, {
 "duration": 1.0,
-"texture": ExtResource("11_attack2")
+"texture": ExtResource("20_attack2")
 }, {
 "duration": 1.0,
-"texture": ExtResource("12_attack3")
+"texture": ExtResource("21_attack3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("22_attack4")
 }],
 "loop": false,
 "name": &"attack",
@@ -78,17 +137,94 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("13_special1")
+"texture": ExtResource("23_kick1")
 }, {
 "duration": 1.0,
-"texture": ExtResource("14_special2")
+"texture": ExtResource("24_kick2")
 }, {
 "duration": 1.0,
-"texture": ExtResource("15_special3")
+"texture": ExtResource("25_kick3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("26_kick4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("27_kick5")
+}],
+"loop": false,
+"name": &"kick",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("28_special1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("29_special2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("30_special3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("31_special4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("32_special5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("33_special6")
 }],
 "loop": false,
 "name": &"special",
-"speed": 8.0
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("34_hurt1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("35_hurt2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("36_hurt3")
+}],
+"loop": false,
+"name": &"hurt",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("37_block1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("38_block2")
+}],
+"loop": false,
+"name": &"block",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("39_ko1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("40_ko2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("41_ko3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("42_ko4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("43_ko5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("44_ko6")
+}],
+"loop": false,
+"name": &"ko",
+"speed": 9.0
 }]
 
 [sub_resource type="RectangleShape2D" id="Shape_standard"]
@@ -103,13 +239,16 @@ fighter_name = "El Gaucho"
 speed = 220
 jump_force = -520
 max_health = 110
+attack_hit_frame = 1
+kick_hit_frame = 3
+special_hit_frame = 3
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
 texture_filter = 2
-scale = Vector2(1.49, 1.49)
+scale = Vector2(1.48, 1.48)
 sprite_frames = SubResource("SpriteFrames_1")
 animation = &"idle"
-offset = Vector2(0, -88)
+offset = Vector2(0, -85)
 
 [node name="collision_standard" type="CollisionShape2D" parent="."]
 position = Vector2(0, -108)

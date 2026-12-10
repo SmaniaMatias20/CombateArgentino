@@ -16,10 +16,18 @@ signal knocked_out
 @export var attack_reach: float = 125.0
 @export var special_damage: int = 15
 @export var special_reach: float = 165.0
+@export var kick_damage: int = 11
+@export var kick_reach: float = 145.0
+## Cuadro (desde 0) de cada animación en el que el golpe conecta.
+@export var attack_hit_frame: int = 1
+@export var kick_hit_frame: int = 1
+@export var special_hit_frame: int = 1
 
 const HITSTUN := 0.35          # segundos sin poder actuar después de recibir un golpe
 const KNOCKBACK := 320.0
 const BLOCK_FACTOR := 0.2      # daño que pasa cuando te cubrís
+const BLOCKSTUN := 0.18
+const GOLPES := ["attack", "kick", "special"]
 
 var current_health: int = 100
 var gravity_force: float = 980.0
@@ -67,6 +75,8 @@ func _physics_process(delta):
 	# Ataque
 	if input.get("attack", false) and not is_attacking and not is_crouching:
 		attack()
+	elif input.get("kick", false) and not is_attacking and not is_crouching:
+		attack("kick")
 	elif input.get("special", false) and not is_attacking and not is_crouching and is_on_floor():
 		attack("special")
 
@@ -107,6 +117,7 @@ func read_input(delta: float) -> Dictionary:
 	return {
 		direction = Input.get_axis("ui_left", "ui_right"),
 		attack = Input.is_key_pressed(KEY_J),
+		kick = Input.is_key_pressed(KEY_L),
 		special = Input.is_key_pressed(KEY_K),
 		crouch = Input.is_key_pressed(KEY_SHIFT),
 		jump = Input.is_action_just_pressed("ui_accept"),
@@ -148,8 +159,10 @@ func ai_input(delta: float) -> Dictionary:
 		return {}
 	ai_wait = randf_range(0.45, 1.0)
 	var r := randf()
-	if r < 0.6:
+	if r < 0.4:
 		return {attack = true}
+	elif r < 0.6:
+		return {kick = true}
 	elif r < 0.75:
 		return {special = true}
 	elif r < 0.9:
@@ -175,15 +188,15 @@ func attack(anim := "attack"):
 	velocity.x = 0
 	sprite.play(anim)
 
-# El golpe conecta en el segundo cuadro de la animación (el del brazo estirado).
+# El golpe conecta en el cuadro del brazo (o la pierna) estirado; cada luchador dice cuál es.
 func _on_frame_changed():
-	if not is_attacking or hit_done or sprite.frame != 1:
+	var anim := String(sprite.animation)
+	if not is_attacking or hit_done or not anim in GOLPES:
 		return
-	if sprite.animation != "attack" and sprite.animation != "special":
+	if sprite.frame != get(anim + "_hit_frame"):
 		return
 	hit_done = true
-	var special := sprite.animation == "special"
-	var reach := special_reach if special else attack_reach
+	var reach: float = get(anim + "_reach")
 	if opponent == null or opponent.is_ko or not can_act:
 		return
 	var dx := opponent.global_position.x - global_position.x
@@ -192,10 +205,10 @@ func _on_frame_changed():
 		return   # está atrás
 	if absf(dx) > reach or absf(opponent.global_position.y - global_position.y) > 150:
 		return
-	opponent.take_hit(special_damage if special else attack_damage, facing)
+	opponent.take_hit(get(anim + "_damage"), facing)
 
 func _on_animation_finished():
-	if sprite.animation == "attack" or sprite.animation == "special":
+	if String(sprite.animation) in GOLPES:
 		is_attacking = false
 
 func is_blocking() -> bool:
@@ -216,13 +229,20 @@ func take_hit(damage: int, from_dir: float):
 
 	if current_health == 0:
 		knock_out(from_dir)
-	elif not blocked:
+	elif blocked:
+		stun = BLOCKSTUN
+		if not is_crouching and sprite.sprite_frames.has_animation("block"):
+			sprite.play("block")
+	else:
 		stun = HITSTUN
 		if is_crouching:
 			is_crouching = false
 			set_collision_standing()
-		sprite.play("idle")
-		sprite.pause()
+		if sprite.sprite_frames.has_animation("hurt"):
+			sprite.play("hurt")
+		else:
+			sprite.play("idle")
+			sprite.pause()
 
 func flash(color: Color):
 	sprite.modulate = color
@@ -232,9 +252,13 @@ func knock_out(from_dir: float):
 	is_ko = true
 	is_attacking = false
 	velocity = Vector2(from_dir * 260, -260)
+	if sprite.sprite_frames.has_animation("ko"):
+		sprite.play("ko")
+		knocked_out.emit()
+		return
 	sprite.play("idle")
 	sprite.pause()
-	# cae de espaldas, hacia el lado del empujón
+	# sin animación de caída: lo tumba girándolo hacia el lado del empujón
 	create_tween().tween_property(sprite, "rotation", from_dir * PI / 2, 0.45) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	knocked_out.emit()
