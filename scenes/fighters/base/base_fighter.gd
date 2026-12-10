@@ -89,6 +89,7 @@ func _ready():
 	sprite.animation_finished.connect(_on_animation_finished)
 	escala_base = sprite.scale
 	cargar_especial()
+	suavizar_caminata()
 	# los luchadores no chocan entre sí como cuerpos físicos (capa 2, solo ven el escenario en la capa 1):
 	# el empuje entre los dos lo maneja la pelea, y así en el aire se puede pasar por encima del rival.
 	collision_layer = 2
@@ -184,7 +185,11 @@ func _physics_process(delta):
 		if not is_on_floor():
 			sprite.play("jump")
 		elif direction != 0:
-			sprite.play("walk")
+			# hacia atrás, la caminata va al revés (si no, parece que camina para adelante y se desliza)
+			if holding_back:
+				sprite.play("walk", -factor_velocidad())
+			else:
+				sprite.play("walk", factor_velocidad())
 		else:
 			sprite.play("idle")
 	elif is_on_floor():
@@ -1017,6 +1022,18 @@ func celebrate():
 	can_act = false
 	if sprite.sprite_frames.has_animation("special"):
 		sprite.play("special")
+
+## Caminata más pareja: ida y vuelta (1 2 3 4 3 2) en vez de saltar del último al primero,
+## y la velocidad de la animación acompaña la velocidad del luchador (que no "patine").
+func suavizar_caminata():
+	var sf := sprite.sprite_frames
+	if not sf.has_animation("walk") or sf.get_frame_count("walk") < 3 or sf.has_meta("caminata_ok"):
+		return
+	var n := sf.get_frame_count("walk")
+	for i in range(n - 2, 0, -1):
+		sf.add_frame("walk", sf.get_frame_texture("walk", i))
+	sf.set_animation_speed("walk", 7.0 * speed / 220.0 + 2.0)
+	sf.set_meta("caminata_ok", true)
 
 func arrinconado() -> bool:
 	return is_on_wall() or absf(global_position.x) > BORDE_X
