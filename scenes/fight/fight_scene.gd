@@ -179,7 +179,9 @@ func _unhandled_input(event):
 		# terminada la pelea, ESC sale: en la torre al menú, en los otros modos a elegir luchadores
 		get_tree().change_scene_to_file(Partida.MENU_SCENE if Partida.modo == Partida.Modo.TORRE else Partida.SELECT_SCENE)
 	elif estado == Estado.FIN_COMBATE and event.is_action_pressed("ui_accept"):
-		if Partida.modo == Partida.Modo.TORRE and wins.p1 >= rounds_to_win:
+		if Partida.modo == Partida.Modo.TORRE and wins.p1 < rounds_to_win and Partida.torre_vidas <= 0:
+			get_tree().change_scene_to_file(Partida.MENU_SCENE)   # sin vidas: se termina la torre
+		elif Partida.modo == Partida.Modo.TORRE and wins.p1 >= rounds_to_win:
 			Partida.torre_piso += 1
 			Partida.torre_recien_ganado = true
 			get_tree().change_scene_to_file(Partida.TORRE_SCENE)
@@ -469,6 +471,9 @@ func on_ko():
 
 func end_round(time_over: bool):
 	estado = Estado.FIN_ROUND
+	# un cuadro de margen: si el otro también cae en este mismo momento, es doble K.O.
+	await get_tree().physics_frame
+	await get_tree().physics_frame
 	set_fighters_active(false)
 
 	var p1_pct: float = player.current_health / float(player.max_health)
@@ -491,7 +496,13 @@ func end_round(time_over: bool):
 
 	await wait(1.2)
 	if winner == "":
-		hud.show_banner("EMPATE")
+		# empate (o doble K.O.): suma un round cada uno, como en Street Fighter.
+		# Si con eso ganarían los dos, se juega un round de desempate.
+		hud.show_banner("EMPATE", "un round para cada uno")
+		var ganarian_los_dos: bool = wins.p1 + 1 >= rounds_to_win and wins.cpu + 1 >= rounds_to_win
+		for lado in ["p1", "cpu"]:
+			wins[lado] = rounds_to_win - 1 if ganarian_los_dos else wins[lado] + 1
+			hud.set_wins(lado, wins[lado])
 	else:
 		wins[winner] += 1
 		hud.set_wins(winner, wins[winner])
@@ -525,7 +536,12 @@ func end_match():
 				hud.show_banner("¡GANASTE!", "ENTER %s   ·   ESC menú" % ("ver el final" if ultimo else "subir al próximo piso"), oro)
 			else:
 				Partida.torneo_derrotas += 1
-				hud.show_banner("PERDISTE", "ENTER reintentar el piso   ·   ESC menú", rojo)
+				Partida.torre_vidas -= 1
+				if Partida.torre_vidas > 0:
+					hud.show_banner("PERDISTE", "Te %s %d %s   ·   ENTER reintentar   ·   ESC menú" % [
+						"queda" if Partida.torre_vidas == 1 else "quedan", Partida.torre_vidas, "vida" if Partida.torre_vidas == 1 else "vidas"], rojo)
+				else:
+					hud.show_banner("FIN DEL JUEGO", "Te quedaste sin vidas   ·   ENTER menú", rojo)
 		_:
 			hud.show_banner("¡GANASTE!" if gano_jugador else "PERDISTE",
 				"%s gana el combate   ·   ENTER revancha   ·   ESC elegir otros" % f.fighter_name,

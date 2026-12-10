@@ -46,6 +46,10 @@ func _ready():
 	if Partida.torneo != "":
 		titulo_txt = "♚  " + Partida.nombre_torneo()
 		cartel.size.x = 330
+	if not campeon:   # vidas que quedan
+		var v := Estilo.etiqueta("VIDAS  " + "♥ ".repeat(Partida.torre_vidas).strip_edges() + "  " + "♡ ".repeat(Partida.VIDAS_TORRE - Partida.torre_vidas).strip_edges(),
+			20, Vector2(20, 72), Vector2(330, 30), Color("ff6b6b"), HORIZONTAL_ALIGNMENT_LEFT)
+		add_child(v)
 	cartel.add_child(Estilo.etiqueta("♛  ¡CAMPEÓN!" if campeon else titulo_txt, 22 if Partida.torneo != "" else 26, Vector2.ZERO, cartel.size, Estilo.ORO))
 	if campeon:
 		var nuevos: Array = Partida.marcar_copa(todos[Partida.torre_jugador].id) if Partida.torneo != "" else Partida.marcar_torre(todos[Partida.torre_jugador].id)

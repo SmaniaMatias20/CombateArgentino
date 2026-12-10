@@ -938,9 +938,10 @@ func take_hit(damage: int, from_dir: float, golpe := "attack", aereo := false):
 			opponent.is_attacking = false
 			opponent.stun = maxf(opponent.stun, 0.25)
 			flash(Color(0.7, 0.95, 1.0))
-	cargar_super(damage * 0.8 + (2.0 if blocked else 0.0))   # recibir también carga, un poco menos
+	cargar_super(damage * 0.5 + (1.0 if blocked else 0.0))   # recibir también carga, bastante menos que pegar
 	en_super = false
-	current_health = maxi(1 if practica_vida else 0, current_health - damage)
+	# lo que entra cubriéndose no puede terminar la pelea: deja al menos 1 de vida
+	current_health = maxi(1 if (practica_vida or blocked) else 0, current_health - damage)
 	practica_espera = 1.2
 	health_changed.emit(current_health, max_health)
 

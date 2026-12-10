@@ -20,7 +20,10 @@ var torre_jugador := -1
 var torre_rivales: Array = []
 var torre_escenarios: Array = []   # PackedScene por piso
 var torre_piso := 0                # piso que toca pelear (0 = el de abajo)
-var torre_recien_ganado := false   # para animar la subida al volver a la torre
+var torre_recien_ganado := false
+## Vidas para la torre y los torneos: se pierde una con cada derrota; sin vidas, se vuelve a empezar.
+const VIDAS_TORRE := 3
+var torre_vidas := VIDAS_TORRE   # para animar la subida al volver a la torre
 
 const MENU_SCENE := "res://scenes/menu/menu.tscn"
 const OPCIONES_SCENE := "res://scenes/opciones/opciones.tscn"
@@ -235,6 +238,7 @@ func nuevo_torneo(jugador: int, region: String):
 	if region == "nacional":
 		torre_escenarios[-1] = load("res://scenes/fight/stages/stage_%s.tscn" % ESCENARIO_FINAL)
 	torre_piso = 0
+	torre_vidas = VIDAS_TORRE
 	torre_recien_ganado = false
 
 ## Anota el torneo ganado y sube la copa de nivel. Devuelve lo nuevo para mostrar.
@@ -283,6 +287,7 @@ func nueva_torre(jugador: int):
 	if ResourceLoader.exists(final) and not torre_escenarios.is_empty():
 		torre_escenarios[-1] = load(final)
 	torre_piso = 0
+	torre_vidas = VIDAS_TORRE
 	torre_recien_ganado = false
 
 ## El tutorial: La Abuela contra El Patovica en el Obelisco.

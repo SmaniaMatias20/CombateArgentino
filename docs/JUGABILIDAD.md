@@ -13,7 +13,8 @@ Todos los números están en el código y se pueden ajustar. Al lado de cada sec
 Esos son los valores por defecto. Cada luchador puede cambiarlos en su `.tscn` (`attack_damage`, `kick_reach`, etc.) y define en qué cuadro de la animación conecta el golpe (`attack_hit_frame`, `kick_hit_frame`, `special_hit_frame`).
 
 - **Aturdido al recibir un golpe:** 0,35 s (`HITSTUN`).
-- **Bloqueo:** agachado, o caminando hacia atrás estando de pie. Pasa el 20 % del daño (`BLOCK_FACTOR`).
+- **Bloqueo:** agachado, o caminando hacia atrás estando de pie. Pasa el 20 % del daño (`BLOCK_FACTOR`), pero lo que entra cubriéndose nunca te deja K.O.: como mínimo queda 1 de vida.
+- **Empate** (por tiempo o doble K.O.): suma un round cada uno, como en Street Fighter. Si así ganarían los dos, se juega un round de desempate.
 - **Golpes desde un salto:** no se pueden bloquear agachado; hay que cubrirse parado (caminando hacia atrás). Así el salto rompe la defensa del que se queda agachado.
 - **Margen de entrada:** cada tecla se recuerda 0,15 s (`MARGEN_MS`): si la apretás un poquito antes de tiempo, el golpe sale igual. Hace mucho más fáciles los combos.
 
@@ -40,7 +41,7 @@ Si un golpe **conecta** (aunque el rival se cubra), se puede **cancelar** en uno
 
 ## Barra de súper
 
-- **Carga:** pegar suma 1,2 por punto de daño + 1; recibir suma 0,8 por punto de daño (+2 si se cubrió). Máximo 100.
+- **Carga:** pegar suma 1,2 por punto de daño + 1; recibir suma 0,5 por punto de daño (+1 si se cubrió). Máximo 100.
 - La carga se mantiene entre rounds.
 - **Usarla (O):** con la barra llena, desde el piso. Se congela la pelea, se oscurece el escenario y aparece el cartel con el retrato.
 - **Golpe:** 30 de daño, alcance 260 px. Bloqueada igual saca el 35 % (`SUPER_DANO`, `SUPER_ALCANCE`, `SUPER_BLOQUEO`).
@@ -81,7 +82,7 @@ Se guardan en `user://combate_argentino.cfg` (en Windows: `%APPDATA%\Godot\app_u
 - 11 rivales al azar sin repetir (10 pisos y el jefe), cada uno con su escenario. La pantalla de la torre es el Obelisco con un casillero por piso (`assets/ui/torre_obelisco.png`).
 - La dificultad sube de 0,25 (piso 1) a 1,0 (jefe).
 - El último piso es el **jefe final**: un luchador con 50 % más de vida (falta un sprite propio). Siempre se pelea en las **Islas Malvinas** (`ESCENARIO_FINAL` en `autoload/partida.gd`).
-- Si perdés, reintentás el mismo piso.
+- **3 vidas** por torre (y por torneo): cada derrota cuesta una y se reintenta el mismo piso; sin vidas, se vuelve al menú y hay que empezar de nuevo.
 - Al ganar se muestra el **final** de tu luchador (`data/finales.json`).
 
 ## Progreso y desbloqueos
