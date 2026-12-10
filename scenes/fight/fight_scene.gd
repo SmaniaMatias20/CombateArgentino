@@ -13,6 +13,8 @@ const STAGES_DIR := "res://scenes/fight/stages/"
 const HUD := preload("res://scenes/fight/hud.gd")
 const PAUSA := preload("res://scenes/fight/pausa.gd")
 const CLIMA := preload("res://scenes/fight/clima.gd")
+const GLOBO := preload("res://scenes/fight/globo.gd")
+const FRASES_ARCHIVO := "res://data/frases.json"
 ## Efectos de golpe: tiras de 9 cuadros de 176x176 en assets/fx/.
 const FX_DIR := "res://assets/fx/"
 const FX_LISTA := ["fuego", "corte_azul", "salpicadura", "polvo", "lineas", "estrella_azul",
@@ -38,7 +40,10 @@ var player
 var enemy
 var hud
 var pausa
-var congelado := false     # durante la presentación de la súper
+var congelado := false
+var frases := {}           # id del luchador -> {intro: [...], victoria: [...]}
+var saltear := false       # ENTER durante las frases: las pasa rápido
+var hablando := false     # durante la presentación de la súper
 var estado := Estado.PRESENTACION
 var round_num := 0
 var wins := {p1 = 0, cpu = 0}
@@ -59,6 +64,9 @@ func _ready():
 
 	hud = HUD.new()
 	add_child(hud)
+	var arch := FileAccess.open(FRASES_ARCHIVO, FileAccess.READ)
+	if arch:
+		frases = JSON.parse_string(arch.get_as_text())
 	pausa = PAUSA.new()
 	add_child(pausa)
 	var clima = CLIMA.new()
@@ -100,6 +108,8 @@ func _process(delta):
 			end_round(true)
 
 func _unhandled_input(event):
+	if event.is_action_pressed("ui_accept") and hablando:
+		saltear = true
 	var pide_pausa: bool = event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START)
 	if pide_pausa and estado != Estado.FIN_COMBATE:
 		pausa.abrir()
@@ -113,6 +123,46 @@ func _unhandled_input(event):
 			get_tree().change_scene_to_file(Partida.TORRE_SCENE)
 		else:
 			get_tree().reload_current_scene()   # revancha (en la torre: reintentar el mismo piso)
+
+# ---------- frases ----------
+
+func id_de(f) -> String:
+	return f.scene_file_path.get_file().get_basename()
+
+func frase(f, tipo: String) -> String:
+	var lista: Array = frases.get(id_de(f), {}).get(tipo, [])
+	return lista.pick_random() if not lista.is_empty() else ""
+
+## Muestra un globo sobre la cabeza de f, espera a que se lea y lo cierra.
+func decir(f, texto: String, extra := 1.1):
+	if texto == "":
+		return
+	# esperar a que esté parado (al arrancar todavía viene cayendo desde el punto de aparición)
+	var limite := 60
+	while not f.is_on_floor() and limite > 0:
+		await get_tree().physics_frame
+		limite -= 1
+	saltear = false
+	hablando = true
+	var g := GLOBO.new(texto)
+	add_child(g)
+	var cam_x: float = camara.global_position.x if camara else 0.0
+	var dur: float = await g.mostrar(f.global_position + Vector2(0, -f.altura - 8), cam_x, 576)
+	var hasta := Time.get_ticks_msec() + int((dur + extra) * 1000)
+	while Time.get_ticks_msec() < hasta and not saltear:
+		await get_tree().process_frame
+	g.completar()
+	if saltear:
+		await get_tree().create_timer(0.12).timeout
+	saltear = false
+	hablando = false
+	g.cerrar()
+
+## Antes del primer round: habla uno y le contesta el otro.
+func presentacion():
+	await wait(0.35)
+	await decir(player, frase(player, "intro"))
+	await decir(enemy, frase(enemy, "intro"))
 
 # ---------- súper ----------
 
@@ -262,6 +312,8 @@ func start_round():
 	hud.set_time(round_time)
 
 	var final: bool = wins.p1 == rounds_to_win - 1 and wins.cpu == rounds_to_win - 1
+	if round_num == 1:
+		await presentacion()
 	var sub := ""
 	if Partida.modo == Partida.Modo.TORRE and round_num == 1:
 		sub = "JEFE FINAL" if Partida.es_jefe(Partida.torre_piso) else "PISO %d DE %d" % [Partida.torre_piso + 1, Partida.torre_rivales.size()]
@@ -309,6 +361,10 @@ func end_round(time_over: bool):
 		var f = player if winner == "p1" else enemy
 		f.celebrate()
 		hud.show_banner("GANA %s" % f.fighter_name.to_upper())
+		if wins[winner] >= rounds_to_win:
+			await wait(0.6)
+			hud.hide_banner()
+			await decir(f, frase(f, "victoria"), 1.4)
 	await wait(2.0)
 
 	if wins.p1 >= rounds_to_win or wins.cpu >= rounds_to_win:

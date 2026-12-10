@@ -1,0 +1,122 @@
+{
+  "abuela": {
+    "intro": ["¿Comiste, nene? Porque ahora vas a comer el piso.", "Vení que te tejo un buzo... de trompadas.", "Estás muy flaquito vos. Te voy a dar de comer... ¡piñas!"],
+    "victoria": ["¡Abrigate, que te vas a resfriar ahí tirado!", "Ni el chancletazo te hizo falta, querido.", "Y ahora a lavar los platos."]
+  },
+  "arbitro": {
+    "intro": ["Juego limpio, ¿eh? Bueno... más o menos.", "Ya tenés una amarilla y todavía no empezamos.", "Acá el VAR soy yo."],
+    "victoria": ["¡Roja directa! Andá a las duchas.", "Revisé la jugada: perdiste.", "Pitazo final. Sin descuento."]
+  },
+  "boxeadora": {
+    "intro": ["Subí al ring, que te bajo yo.", "Guardia alta, que te voy a estar mirando.", "Doce rounds no vas a durar. Ni uno."],
+    "victoria": ["Diez, nueve, ocho... ni te molestes.", "Esto fue un precalentamiento.", "Mandale saludos a la lona."]
+  },
+  "bruja": {
+    "intro": ["Ya leí tu futuro y hay un piso en él.", "Ojo de sapo, ala de murciélago... y tu derrota.", "No me mires a los ojos. Ah, ya está, tarde."],
+    "victoria": ["Te lo dije: los astros no mienten.", "La próxima traé ruda.", "Hechizo cumplido. Son dos mil pesos."]
+  },
+  "colectivero": {
+    "intro": ["Subí por atrás y apoyá la SUBE.", "Correte para el fondo que hay lugar.", "No tengo cambio, pero piñas sí."],
+    "victoria": ["Última parada: el piso.", "¡Bajás o no bajás!", "Este no frena hasta la terminal."]
+  },
+  "cumbiera": {
+    "intro": ["Subile el volumen que arranca el baile.", "¡Las manos arriba! Las tuyas no, que te pego.", "Esta cumbia se baila con los puños."],
+    "victoria": ["¡Y se va, y se va, y se fue!", "Te bailé, mi amor.", "¡Que siga el baile!"]
+  },
+  "dealer": {
+    "intro": ["Tengo una oferta: te vas solito o te saco yo.", "Para vos, precio especial: una piña gratis.", "Acá los negocios se cierran a las trompadas."],
+    "victoria": ["Negocio cerrado. Sin devolución.", "Te dije que no regateo.", "Pasá la semana que viene por más."]
+  },
+  "delivery": {
+    "intro": ["Tu pedido salió... y es una piña.", "Llego en quince minutos. Bueno, en dos.", "¿Dejo el pedido en la puerta o en tu cara?"],
+    "victoria": ["Entregado. Calificame cinco estrellas.", "Sin propina, ¿no? Bueno, tomá esta.", "Pedido completado en tiempo récord."]
+  },
+  "drag": {
+    "intro": ["Querida, vine a brillar y vos a ver.", "Tacos de quince y vos ni a la altura llegás.", "Prepará el pañuelo, mi vida."],
+    "victoria": ["Sashay away, corazón.", "Ni se me corrió el delineado.", "Brillo: diez. Vos: cero."]
+  },
+  "enfermera": {
+    "intro": ["Respire hondo... va a doler un poquito.", "¿Tiene obra social? Porque la va a necesitar.", "Tome número y espere su turno para cobrar."],
+    "victoria": ["Reposo absoluto por una semana.", "El próximo, por favor.", "Le dejo el alta... del piso."]
+  },
+  "garca": {
+    "intro": ["Firmá acá abajo. Es tu derrota.", "Esto no es personal, son negocios.", "Te cobro intereses por cada piña."],
+    "victoria": ["Lo leíste a la letra chica, ¿no?", "Rentabilidad del cien por ciento.", "Mandame la factura del dentista."]
+  },
+  "gaucho": {
+    "intro": ["Vengo de lejos y no me vuelvo sin pelear.", "Ensillá tu caballo, que el mío ya está listo.", "En la pampa se arregla así, paisano."],
+    "victoria": ["Y a otra cosa, mariposa.", "Le falta mate a usted, amigo.", "Así se pelea en el campo."]
+  },
+  "gendarme": {
+    "intro": ["Documentos, por favor.", "Está usted en zona de control.", "Circule. Ah, no, no va a poder."],
+    "victoria": ["Operativo finalizado con éxito.", "Queda detenido... en el piso.", "Todo bajo control."]
+  },
+  "gordo_compu": {
+    "intro": ["Te bajé de la lista de amigos.", "Tengo cien horas de práctica en el joystick.", "Esto lo vi en un tutorial."],
+    "victoria": ["Git gud, man.", "GG EZ. Sin lag.", "Volvé al lobby, novato."]
+  },
+  "guardavidas": {
+    "intro": ["Bandera roja: no te metas conmigo.", "Acá estás fuera de zona segura.", "¡Fuera del agua! Bueno, fuera de mi vista."],
+    "victoria": ["Te tiré el salvavidas, pero tarde.", "Nadie se ahoga en mi turno. Salvo vos.", "Silbato y a casa."]
+  },
+  "hincha": {
+    "intro": ["¡Dale, dale, dale! ¡Te voy a ganar!", "Dejé todo en la tribuna y lo que sobra es para vos.", "Vos sos de la B, papá."],
+    "victoria": ["¡Dale campeón, dale campeón!", "Andá a cantarle a la tribuna de enfrente.", "Esto se festeja en el Obelisco."]
+  },
+  "influencer": {
+    "intro": ["Hola, mis amores, hoy les traigo una paliza.", "¡No se olviden de darle like y suscribirse!", "Esto va directo a las historias."],
+    "victoria": ["Ya es tendencia. Vos, no.", "Usá mi código de descuento: PERDISTE.", "Cerramos el vivo, chicos. Besitos."]
+  },
+  "kiosquero": {
+    "intro": ["No hay cambio. Te lo doy en piñas.", "Abierto las veinticuatro horas para pegarte.", "¿Algo más? ¿Un alfajor? ¿Una trompada?"],
+    "victoria": ["Llevate un caramelo por las molestias.", "Cerrado por balance. El tuyo.", "Pasá cuando quieras, que te fío otra."]
+  },
+  "maestra": {
+    "intro": ["Sacá una hoja: evaluación sorpresa.", "Silencio, que empieza la clase.", "¿Hiciste la tarea? Se nota que no."],
+    "victoria": ["Un uno. Y te lo regalé.", "Firmame el cuaderno de comunicaciones.", "Marzo, a recuperar."]
+  },
+  "mago": {
+    "intro": ["Elegí una carta... cualquiera da igual.", "Para mi próximo truco: te hago desaparecer.", "Nada por aquí, nada por allá..."],
+    "victoria": ["¡Tachán! Ahora no está.", "Un mago nunca revela cómo te ganó.", "Aplausos, por favor."]
+  },
+  "mecanico": {
+    "intro": ["Esto te lo arreglo yo... a mi manera.", "Te hago el service completo.", "Mmm, te suena algo raro. Ya lo vemos."],
+    "victoria": ["Listo, quedó como nuevo. Bueno, no.", "Te cambié el aceite y las ganas.", "Pasá a buscarlo el lunes."]
+  },
+  "parrillero": {
+    "intro": ["Prendí el fuego hace dos horas. Estás a punto.", "¿Jugoso o bien cocido? Te elijo yo.", "Acá el asado lo pongo yo y la carne sos vos."],
+    "victoria": ["¡Un aplauso para el asador!", "Vuelta y vuelta, y listo.", "Pasame el chimichurri."]
+  },
+  "patovica": {
+    "intro": ["Vos no pasás.", "No estás en la lista.", "Con esas zapatillas no entrás."],
+    "victoria": ["Te dije que no pasabas.", "Derecho de admisión, campeón.", "La salida es por allá."]
+  },
+  "plomero": {
+    "intro": ["Vengo a destapar un problema: vos.", "Esto lo soluciono con la sopapa.", "Cierren la llave de paso que arranco."],
+    "victoria": ["Problema resuelto. Son quince lucas.", "Ya no gotea más.", "Te dejé funcionando. Más o menos."]
+  },
+  "politico": {
+    "intro": ["Les prometo una pelea limpia. Bah, les prometo.", "Votame, que después vemos.", "Esta piña es por el bien de todos."],
+    "victoria": ["Ganamos por amplio margen, compañeros.", "Fue una victoria del pueblo. Del mío.", "Ahora sí, a cumplir las promesas. Mañana."]
+  },
+  "rockero": {
+    "intro": ["¡Subí el volumen, que esto es rocanrol!", "Vengo de tocar en un sótano. Estoy afinado.", "Esta va dedicada a vos: se llama Piña."],
+    "victoria": ["¡Gracias, buenas noches!", "Otra, otra, otra... no, ya fue.", "El rock nunca muere. Vos sí."]
+  },
+  "tarotista": {
+    "intro": ["Salió La Torre. Y vos te caés de ella.", "Las cartas no mienten: perdés.", "Mezclá y cortá. Así, como te voy a cortar."],
+    "victoria": ["Era obvio, lo decían las cartas.", "Te leo la mano: tiene marcas de piña.", "La consulta está paga. La paliza también."]
+  },
+  "taxista": {
+    "intro": ["Te llevo, pero por la General Paz.", "¿A dónde vamos, jefe? Ah, al piso.", "Tengo la radio prendida y la paciencia apagada."],
+    "victoria": ["Bajada de bandera y te bajé.", "No acepto tarjeta, solo piñas.", "Llegamos, jefe. Son cinco lucas."]
+  },
+  "tio_borracho": {
+    "intro": ["¿Quién me tiró la sidra? Ah, nadie. Vení igual.", "Yo estoy bien, eh. Vos estás doble.", "Brindemos... por tu derrota."],
+    "victoria": ["¡Feliz año nuevo! ¿Ah, no es año nuevo?", "Yo te quiero mucho, ¿sabés?", "Otra vuelta, mozo."]
+  },
+  "trapito": {
+    "intro": ["¿Te lo cuido, jefe?", "Acá se estaciona pagando.", "Dejámelo a mí que yo lo cuido."],
+    "victoria": ["Te lo cuidé bárbaro. Son mil.", "Dejá algo para el muchacho.", "La próxima estacioná en otro lado."]
+  }
+}
