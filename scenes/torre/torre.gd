@@ -30,6 +30,12 @@ func _ready():
 	var titulo := label("¡CAMPEÓN DE LA TORRE!" if campeon else "LA TORRE", 34, Vector2(0, 14), Vector2(1152, 44))
 	titulo.modulate = ORO
 	add_child(titulo)
+	if campeon:
+		var nuevos: Array = Partida.marcar_torre(todos[Partida.torre_jugador].id)
+		if not nuevos.is_empty():
+			var d := label("¡DESTRABASTE!  " + "   ·   ".join(nuevos), 18, Vector2(0, 584), Vector2(1152, 26))
+			d.modulate = Color("6fdc6f")
+			add_child(d)
 	var pie := label("ENTER volver al menú" if campeon else "ENTER / J pelear    ESC menú", 15, Vector2(0, 614), Vector2(1152, 24))
 	pie.modulate = Color(1, 1, 1, 0.6)
 	add_child(pie)

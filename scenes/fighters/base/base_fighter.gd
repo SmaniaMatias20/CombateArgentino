@@ -44,6 +44,7 @@ const BLOCK_FACTOR := 0.2      # daño que pasa cuando te cubrís
 const BLOCKSTUN := 0.18
 const GOLPES := ["attack", "kick", "special"]
 const LANZABLE := preload("res://scenes/fight/lanzable.gd")
+const TRAJE_ALT := preload("res://scenes/fighters/base/traje_alt.gdshader")
 const LANZAR_ESPERA := 2.2     # segundos entre un lanzamiento y otro
 const SUPER_MAX := 100.0
 const SUPER_DANO := 30
@@ -99,6 +100,11 @@ func _physics_process(delta):
 		velocity.y += gravity_force * delta
 	lanzar_espera = maxf(0, lanzar_espera - delta)
 	efectos_de_salto()
+	if practica_vida and current_health < max_health:
+		practica_espera -= delta
+		if practica_espera <= 0:   # un ratito sin recibir golpes: vuelve a la vida completa
+			current_health = max_health
+			health_changed.emit(current_health, max_health)
 
 	if is_ko:
 		velocity.x = move_toward(velocity.x, 0, 900 * delta)
@@ -194,6 +200,10 @@ const TECLAS := {
 var jump_prev := false
 
 func read_input(delta: float) -> Dictionary:
+	if modo_practica == "quieto":
+		return {}
+	if modo_practica == "cubrirse":
+		return {crouch = true}
 	if not is_player:
 		return ai_input(delta)
 	var inp: Dictionary
@@ -393,6 +403,23 @@ func attack(anim := "attack"):
 	velocity.x = 0
 	sprite.play(anim)
 
+## Traje alternativo (se destraba ganando la torre con este luchador).
+static func material_alt() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = TRAJE_ALT
+	m.set_shader_parameter("giro", 0.45)
+	return m
+
+func usar_traje_alt():
+	sprite.material = material_alt()
+
+# ---------- modo práctica ----------
+## "" (normal), "quieto", "cubrirse" o "pelea" (la IA normal). Solo para el rival en práctica.
+var modo_practica := ""
+## En práctica nadie queda K.O.: la vida vuelve a llenarse sola.
+var practica_vida := false
+var practica_espera := 0.0
+
 # ---------- súper ----------
 
 func cargar_super(cuanto: float):
@@ -485,7 +512,8 @@ func take_hit(damage: int, from_dir: float, golpe := "attack"):
 		damage = maxi(1, roundi(damage * (SUPER_BLOQUEO if golpe == "super" else BLOCK_FACTOR)))
 	cargar_super(damage * 0.8 + (2.0 if blocked else 0.0))   # recibir también carga, un poco menos
 	en_super = false
-	current_health = maxi(0, current_health - damage)
+	current_health = maxi(1 if practica_vida else 0, current_health - damage)
+	practica_espera = 1.2
 	health_changed.emit(current_health, max_health)
 
 	is_attacking = false

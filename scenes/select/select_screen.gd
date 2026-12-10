@@ -36,7 +36,11 @@ var stage_tex: TextureRect
 var stage_name: Label
 var preview := {}           # lado -> {sprite, name}
 
+const BASE := preload("res://scenes/fighters/base/base_fighter.gd")
+
 func _ready():
+	Partida.player_alt = false
+	Partida.enemy_alt = false
 	fighters = Partida.fighters()
 	stages = [{id = "azar", scene = null, texture = null, name = "Al azar"}]
 	stages.append_array(Partida.stages())
@@ -103,6 +107,10 @@ func build_ui():
 		n.clip_text = true   # así el ancho no depende de la letra que tenía al crearse
 		n.set_deferred("size", Vector2(CELL.x, 20))   # el mínimo se recalcula recién al cuadro siguiente
 		cell.add_child(n)
+		if Partida.gano_torre(f.id):   # ya ganó la torre: estrellita
+			var est := label("★", 18, Vector2(CELL.x - 24, 2), Vector2(22, 22))
+			est.modulate = Color("f2c418")
+			cell.add_child(est)
 		cells.append(cell)
 
 	# elección de escenario (en el mismo lugar que la grilla)
@@ -189,11 +197,12 @@ func refresh():
 			match Partida.modo:
 				Partida.Modo.VERSUS: title.text = "JUGADOR 1: ELEGÍ TU LUCHADOR"
 				Partida.Modo.TORRE: title.text = "LA TORRE: ELEGÍ TU LUCHADOR"
+				Partida.Modo.PRACTICA: title.text = "PRÁCTICA: ELEGÍ TU LUCHADOR"
 				_: title.text = "ELEGÍ TU LUCHADOR"
-			hint.text = "← → ↑ ↓ moverse    ENTER / J elegir    R al azar    ESC menú"
+			hint.text = "← → ↑ ↓ moverse    ENTER / J elegir    R al azar    C traje (★)    ESC menú"
 		Paso.RIVAL:
 			title.text = "JUGADOR 2: ELEGÍ TU LUCHADOR" if Partida.modo == Partida.Modo.VERSUS else "ELEGÍ AL RIVAL"
-			hint.text = "← → ↑ ↓ moverse    ENTER / J elegir    R al azar    ESC volver"
+			hint.text = "← → ↑ ↓ moverse    ENTER / J elegir    R al azar    C traje (★)    ESC volver"
 		Paso.ESCENARIO:
 			title.text = "ELEGÍ EL ESCENARIO"
 			hint.text = "← → cambiar    ENTER / J pelear    ESC volver"
@@ -217,6 +226,8 @@ func refresh():
 	var der := cpu if cpu >= 0 else (cursor if paso == Paso.RIVAL else -1)
 	show_preview(preview["p1"], izq)
 	show_preview(preview["cpu"], der)
+	preview["p1"].sprite.material = BASE.material_alt() if Partida.player_alt and izq >= 0 and Partida.gano_torre(fighters[izq].id) else null
+	preview["cpu"].sprite.material = BASE.material_alt() if Partida.enemy_alt and der >= 0 and Partida.gano_torre(fighters[der].id) else null
 
 	var s: Dictionary = stages[stage_idx]
 	stage_name.text = "◀  %s  ▶" % s.name
@@ -252,6 +263,13 @@ func _unhandled_input(event: InputEvent):
 	elif event.is_action("ui_cancel") or is_key(event, KEY_K):
 		get_viewport().set_input_as_handled()
 		back()
+	elif is_key(event, KEY_C) and paso != Paso.ESCENARIO and Partida.gano_torre(fighters[cursor].id):
+		get_viewport().set_input_as_handled()
+		if paso == Paso.LUCHADOR:
+			Partida.player_alt = not Partida.player_alt
+		else:
+			Partida.enemy_alt = not Partida.enemy_alt
+		refresh()
 	elif is_key(event, KEY_R) and paso != Paso.ESCENARIO:
 		get_viewport().set_input_as_handled()
 		cursor = randi() % fighters.size()
@@ -290,6 +308,7 @@ func confirm():
 		Paso.LUCHADOR:
 			p1 = cursor
 			if Partida.modo == Partida.Modo.TORRE:
+				Partida.player_alt = Partida.player_alt and Partida.gano_torre(fighters[p1].id)
 				Partida.nueva_torre(p1)
 				get_tree().change_scene_to_file(Partida.TORRE_SCENE)
 				return
@@ -322,5 +341,8 @@ func start_fight():
 	Partida.player_scene = fighters[p1].scene
 	Partida.enemy_scene = fighters[cpu].scene
 	Partida.stage_scene = stages[stage_idx].scene
-	Partida.dificultad = 0.4
+	Partida.stage_noche = stages[stage_idx].get("noche", false)
+	Partida.dificultad = Partida.dificultad_cpu()
+	Partida.player_alt = Partida.player_alt and Partida.gano_torre(fighters[p1].id)
+	Partida.enemy_alt = Partida.enemy_alt and Partida.gano_torre(fighters[cpu].id)
 	get_tree().change_scene_to_file(Partida.FIGHT_SCENE)

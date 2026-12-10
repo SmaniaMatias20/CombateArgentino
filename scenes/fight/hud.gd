@@ -26,6 +26,7 @@ var names := {}
 var wins := {}        # lado -> Array[Panel]
 var portraits := {}
 var digits: Array[TextureRect] = []
+var infinito: Label
 var lag_tweens := {}   # lado -> Tween de la franja de daño
 var blink: Tween
 var banner: Label
@@ -271,6 +272,17 @@ func set_wins(side: String, count: int):
 		wins[side][i].add_theme_stylebox_override("panel", s)
 
 func set_time(seconds: int):
+	for d in digits:
+		d.visible = seconds >= 0
+	if seconds < 0:   # sin límite
+		if infinito == null:
+			infinito = make_label(40, digits[0].position - Vector2(4, 6), Vector2(digits[0].size.x * 2 + 8, digits[0].size.y + 8))
+			infinito.text = "∞"
+			infinito.add_theme_color_override("font_color", Color("f6be00"))
+		infinito.visible = true
+		return
+	if infinito:
+		infinito.visible = false
 	seconds = clampi(seconds, 0, 99)
 	var sheet := DIGITOS_URGENTE if seconds <= 10 else DIGITOS
 	for i in 2:

@@ -6,7 +6,7 @@ var enemy_scene: PackedScene
 ## null = escenario al azar
 var stage_scene: PackedScene
 
-enum Modo { CPU, VERSUS, TORRE }
+enum Modo { CPU, VERSUS, TORRE, PRACTICA }
 var modo := Modo.CPU
 ## Dificultad de la IA, de 0 (fácil) a 1 (difícil).
 var dificultad := 0.4
@@ -21,6 +21,77 @@ var torre_piso := 0                # piso que toca pelear (0 = el de abajo)
 var torre_recien_ganado := false   # para animar la subida al volver a la torre
 
 const MENU_SCENE := "res://scenes/menu/menu.tscn"
+const OPCIONES_SCENE := "res://scenes/opciones/opciones.tscn"
+
+# ---------- opciones y progreso (se guardan en user://) ----------
+const ARCHIVO := "user://combate_argentino.cfg"
+const DIFICULTADES := [["FÁCIL", 0.15], ["NORMAL", 0.4], ["DIFÍCIL", 0.7], ["IMPOSIBLE", 1.0]]
+const TIEMPOS := [30, 45, 60, 99, 0]          # 0 = sin límite
+const ROUNDS := [1, 2, 3]                    # rounds para ganar
+## Cuántas torres hay que ganar (con luchadores distintos) para el escenario secreto.
+const TORRES_PARA_SECRETO := 5
+
+var opciones := {dificultad = 1, tiempo = 2, rounds = 1, pantalla_completa = false}
+var torres_ganadas: Array = []               # ids de luchadores que ganaron la torre
+## Traje alternativo elegido en la selección (solo si ese luchador ya ganó la torre).
+var player_alt := false
+var enemy_alt := false
+## La pelea es en el escenario secreto (el Obelisco de noche).
+var stage_noche := false
+
+func _ready():
+	cargar()
+	aplicar_pantalla()
+
+func cargar():
+	var cf := ConfigFile.new()
+	if cf.load(ARCHIVO) != OK:
+		return
+	for k in opciones:
+		opciones[k] = cf.get_value("opciones", k, opciones[k])
+	torres_ganadas = cf.get_value("progreso", "torres_ganadas", [])
+
+func guardar():
+	var cf := ConfigFile.new()
+	for k in opciones:
+		cf.set_value("opciones", k, opciones[k])
+	cf.set_value("progreso", "torres_ganadas", torres_ganadas)
+	cf.save(ARCHIVO)
+
+func aplicar_pantalla():
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if opciones.pantalla_completa else DisplayServer.WINDOW_MODE_WINDOWED)
+
+func dificultad_cpu() -> float:
+	return DIFICULTADES[opciones.dificultad][1]
+
+func tiempo_round() -> int:
+	return TIEMPOS[opciones.tiempo]
+
+func rounds_para_ganar() -> int:
+	return ROUNDS[opciones.rounds]
+
+func gano_torre(id: String) -> bool:
+	return id in torres_ganadas
+
+func secreto_destrabado() -> bool:
+	return torres_ganadas.size() >= TORRES_PARA_SECRETO
+
+## Anota la torre ganada. Devuelve lo que se destrabó (textos para mostrar).
+func marcar_torre(id: String) -> Array:
+	var nuevos := []
+	if id in torres_ganadas:
+		return nuevos
+	var antes := secreto_destrabado()
+	torres_ganadas.append(id)
+	guardar()
+	nuevos.append("TRAJE ALTERNATIVO")
+	if secreto_destrabado() and not antes:
+		nuevos.append("ESCENARIO SECRETO: OBELISCO DE NOCHE")
+	return nuevos
+
+func borrar_progreso():
+	torres_ganadas = []
+	guardar()
 const TORRE_SCENE := "res://scenes/torre/torre.tscn"
 
 func nueva_torre(jugador: int):
@@ -47,6 +118,8 @@ func preparar_piso():
 	player_scene = todos[torre_jugador].scene
 	enemy_scene = todos[torre_rivales[torre_piso]].scene
 	stage_scene = torre_escenarios[torre_piso]
+	stage_noche = false
+	enemy_alt = false
 	# la IA arranca tranquila y llega al máximo en el jefe
 	dificultad = lerpf(0.25, 1.0, torre_piso / float(maxi(1, torre_rivales.size() - 1)))
 
@@ -105,6 +178,9 @@ func stages() -> Array:
 		var inst = scene.instantiate()
 		var tex: Texture2D = inst.get_node("background").texture
 		inst.free()
-		out.append({id = id, scene = scene, texture = tex,
+		out.append({id = id, scene = scene, texture = tex, noche = false,
 			name = STAGE_NAMES.get(id, id.replace("_", " ").capitalize())})
+		if id == "obelisco" and secreto_destrabado():
+			out.append({id = "obelisco_noche", scene = scene, texture = tex, noche = true,
+				name = "Obelisco de noche ★"})
 	return out

@@ -57,6 +57,8 @@ func _ready():
 		stage_scene = Partida.stage_scene
 		if stage_scene:
 			stage_scenes = [stage_scene]
+	round_time = Partida.tiempo_round()
+	rounds_to_win = Partida.rounds_para_ganar()
 	load_stage()
 	spawn_fighters()
 	if player == null or enemy == null:
@@ -69,9 +71,18 @@ func _ready():
 		frases = JSON.parse_string(arch.get_as_text())
 	pausa = PAUSA.new()
 	add_child(pausa)
-	var clima = CLIMA.new()
-	clima.preparar(stage_id(), stage.get_node_or_null("camera"))
-	add_child(clima)
+	if Partida.stage_noche:
+		noche()
+	elif Partida.modo != Partida.Modo.PRACTICA:
+		var clima = CLIMA.new()
+		clima.preparar(stage_id(), stage.get_node_or_null("camera"))
+		add_child(clima)
+	if Partida.player_alt:
+		player.usar_traje_alt()
+	if Partida.enemy_alt:
+		enemy.usar_traje_alt()
+	if Partida.modo == Partida.Modo.PRACTICA:
+		preparar_practica()
 	hud.set_fighter("p1", player)
 	hud.set_fighter("cpu", enemy)
 	player.health_changed.connect(func(c, m): hud.set_health("p1", c, m))
@@ -101,13 +112,23 @@ func _process(delta):
 	player.update_facing(enemy.global_position)
 	enemy.update_facing(player.global_position)
 
-	if estado == Estado.PELEA and not congelado:
+	if Partida.modo == Partida.Modo.PRACTICA:
+		player.cargar_super(player.SUPER_MAX)   # súper siempre llena
+		return
+	if estado == Estado.PELEA and not congelado and round_time > 0:
 		time_left -= delta
 		hud.set_time(maxi(0, ceili(time_left)))
 		if time_left <= 0:
 			end_round(true)
 
 func _unhandled_input(event):
+	if Partida.modo == Partida.Modo.PRACTICA and event is InputEventKey and event.pressed and not event.echo:
+		var modos := {KEY_1: "quieto", KEY_2: "cubrirse", KEY_3: "pelea"}
+		if modos.has(event.keycode):
+			enemy.modo_practica = "" if modos[event.keycode] == "pelea" else modos[event.keycode]
+			hud.show_banner("RIVAL: " + {"quieto": "QUIETO", "cubrirse": "SE CUBRE", "pelea": "PELEA"}[modos[event.keycode]])
+			get_tree().create_timer(1.0).timeout.connect(hud.hide_banner)
+			return
 	if event.is_action_pressed("ui_accept") and hablando:
 		saltear = true
 	var pide_pausa: bool = event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START)
@@ -123,6 +144,19 @@ func _unhandled_input(event):
 			get_tree().change_scene_to_file(Partida.TORRE_SCENE)
 		else:
 			get_tree().reload_current_scene()   # revancha (en la torre: reintentar el mismo piso)
+
+# ---------- práctica y escenario secreto ----------
+
+func preparar_practica():
+	for f in [player, enemy]:
+		f.practica_vida = true
+	enemy.modo_practica = "quieto"
+
+## El Obelisco de noche: todo más oscuro y azulado, con las luces de la ciudad.
+func noche():
+	var cm := CanvasModulate.new()
+	cm.color = Color(0.42, 0.46, 0.72)
+	add_child(cm)
 
 # ---------- frases ----------
 
@@ -309,9 +343,17 @@ func start_round():
 	hud.set_health("p1", player.current_health, player.max_health, true)
 	hud.set_health("cpu", enemy.current_health, enemy.max_health, true)
 	time_left = round_time
-	hud.set_time(round_time)
+	hud.set_time(round_time if round_time > 0 else -1)   # -1: sin límite (∞)
 
 	var final: bool = wins.p1 == rounds_to_win - 1 and wins.cpu == rounds_to_win - 1
+	if Partida.modo == Partida.Modo.PRACTICA:
+		hud.set_time(-1)
+		estado = Estado.PELEA
+		set_fighters_active(true)
+		hud.show_banner("PRÁCTICA", "1 rival quieto  ·  2 se cubre  ·  3 pelea  ·  ESC pausa", Color("f2c418"))
+		await wait(2.5)
+		hud.hide_banner()
+		return
 	if round_num == 1:
 		await presentacion()
 	var sub := ""
@@ -327,7 +369,7 @@ func start_round():
 		hud.hide_banner()
 
 func on_ko():
-	if estado == Estado.PELEA:
+	if estado == Estado.PELEA and Partida.modo != Partida.Modo.PRACTICA:
 		end_round(false)
 
 func end_round(time_over: bool):

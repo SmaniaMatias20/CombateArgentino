@@ -5,6 +5,8 @@ const OPCIONES := [
 	{texto = "LA TORRE", ayuda = "Subí piso por piso venciendo rivales hasta llegar al jefe final."},
 	{texto = "CONTRA LA PC", ayuda = "Elegí tu luchador, el rival y el escenario. Una pelea suelta."},
 	{texto = "VERSUS", ayuda = "Dos jugadores.  J1: WASD + F G H, R lanza, E súper  ·  J2: flechas + J K L, I lanza, O súper  ·  o dos joysticks."},
+	{texto = "PRÁCTICA", ayuda = "Probá golpes y combos: vida infinita y súper siempre llena."},
+	{texto = "OPCIONES", ayuda = "Dificultad, tiempo por round, rounds y pantalla completa."},
 	{texto = "SALIR", ayuda = ""},
 ]
 const ORO := Color("f2c418")
@@ -47,10 +49,10 @@ func _ready():
 	add_child(titulo)
 
 	for i in OPCIONES.size():
-		var l := label(OPCIONES[i].texto, 34, Vector2(0, 270 + i * 58), Vector2(1152, 50))
+		var l := label(OPCIONES[i].texto, 30, Vector2(0, 248 + i * 48), Vector2(1152, 44))
 		add_child(l)
 		items.append(l)
-	ayuda = label("", 17, Vector2(0, 520), Vector2(1152, 30))
+	ayuda = label("", 17, Vector2(0, 548), Vector2(1152, 30))
 	add_child(ayuda)
 	var pie := label("↑ ↓ moverse    ENTER / J elegir", 14, Vector2(0, 600), Vector2(1152, 24))
 	pie.modulate = Color(1, 1, 1, 0.6)
@@ -95,7 +97,11 @@ func elegir():
 		0: Partida.modo = Partida.Modo.TORRE
 		1: Partida.modo = Partida.Modo.CPU
 		2: Partida.modo = Partida.Modo.VERSUS
-		3:
+		3: Partida.modo = Partida.Modo.PRACTICA
+		4:
+			get_tree().change_scene_to_file(Partida.OPCIONES_SCENE)
+			return
+		5:
 			get_tree().quit()
 			return
 	get_tree().change_scene_to_file(Partida.SELECT_SCENE)
