@@ -25,6 +25,7 @@ const POR_ESCENARIO := {
 	# litoral: húmedo, tormentas
 	"chaco": [["tormenta", 0.2], ["lluvia", 0.15]],
 	"formosa": [["lluvia", 0.25], ["tormenta", 0.15]],   # húmedo y caluroso
+	"corrientes": [["tormenta", 0.2], ["lluvia", 0.15]],
 	"rosario": [["lluvia", 0.3], ["tormenta", 0.15]],
 	"entre_rios": [["lluvia", 0.3], ["tormenta", 0.1]],
 	# Buenos Aires: a veces llueve (sudestada)

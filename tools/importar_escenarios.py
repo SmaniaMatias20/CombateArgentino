@@ -21,6 +21,7 @@ BASE = '[ext_resource type="PackedScene" uid="uid://ds4jn8ipxxwwa" path="res://s
 # Collages de 2 columnas x 3 filas separadas por líneas blancas: los casilleros se detectan solos.
 # id, nombre del nodo, archivo de origen, casillero (columna, fila) o None si la imagen es un solo escenario
 ESCENARIOS = [
+    ('corrientes', 'Corrientes', 'escenario_corrientes.png', None),
     ('malvinas', 'Malvinas', 'escenario_malvinas.png', None),
     ('ushuaia', 'Ushuaia', 'escenario_ushuaia.png', None),
     ('formosa', 'Formosa', 'escenario_formosa.png', None),
