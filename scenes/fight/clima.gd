@@ -22,6 +22,7 @@ const POR_ESCENARIO := {
 	"tucuman": [["lluvia", 0.15], ["tormenta", 0.05]],   # el jardín de la república: sol y alguna lluvia
 	"mendoza": [["viento", 0.3]],          # zonda
 	"san_juan": [["viento", 0.35]],        # zonda
+	"santiago": [["viento", 0.2]],         # calor seco
 	"la_pampa": [["viento", 0.45]],        # llanura ventosa
 	# Córdoba: famosa por el granizo
 	"cordoba": [["granizo", 0.35], ["tormenta", 0.15]],
