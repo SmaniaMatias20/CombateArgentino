@@ -18,6 +18,7 @@ const POR_ESCENARIO := {
 	# noroeste y oeste: seco, con viento y polvo
 	"purmamarca": [["viento", 0.7]],
 	"talampaya": [["viento", 0.8]],
+	"salta": [["viento", 0.2], ["lluvia", 0.1]],
 	"tucuman": [["lluvia", 0.15], ["tormenta", 0.05]],   # el jardín de la república: sol y alguna lluvia
 	"mendoza": [["viento", 0.3]],          # zonda
 	"la_pampa": [["viento", 0.45]],        # llanura ventosa
