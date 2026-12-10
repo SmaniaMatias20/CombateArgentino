@@ -546,6 +546,13 @@ func resolver_sin_golpe(tipo: String, frente: float):
 			contra_t = n("dura", 0.8)
 			if sprite.sprite_frames.has_animation("block"):
 				sprite.play("block")
+			# si nadie le pegó mientras esperaba, vuelve a la normalidad (la animación "block" no termina sola)
+			await get_tree().create_timer(n("dura", 0.8)).timeout
+			if en_especial == "contra" and is_attacking and String(sprite.animation) == "block":
+				en_especial = ""
+				is_attacking = false
+				contra_t = 0
+				sprite.play("idle")
 		"maldicion":
 			await get_tree().create_timer(0.2).timeout
 			if opponent and absf(opponent.global_position.x - global_position.x) <= n("alcance", 450) and not opponent.is_ko:

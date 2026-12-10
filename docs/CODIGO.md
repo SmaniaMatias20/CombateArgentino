@@ -78,3 +78,11 @@ Estado que pasa de una escena a otra y lo que se guarda en disco:
 | `importar_escenarios.py` | Genera fondos y escenas de escenarios |
 | `procesar_lanzables.py` | Recorta hojas de objetos lanzables con fondo verde |
 | `generar_sprites.py` | Sprites provisorios dibujados por código (ya no se usan) |
+
+## Prueba de resistencia (`tools/prueba_resistencia.gd`)
+
+```
+godot --headless --fixed-fps 60 -s tools/prueba_resistencia.gd -- 120 1
+```
+
+La computadora pelea contra sí misma (Contra la PC, Torre y Práctica, con tiempos y escenarios al azar) y en cada cuadro se revisa que no pase nada raro: vida fuera de rango, luchador fuera de la pantalla o cayendo sin piso, un luchador trabado (atacando, en el piso o en la súper sin que la animación avance), cámara lenta que no se va, luchadores superpuestos, peleas que no terminan. Al final lista cada problema con los luchadores, el escenario y el segundo. Conviene correrla después de cada cambio en la pelea.

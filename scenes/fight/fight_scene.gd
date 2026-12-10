@@ -34,7 +34,7 @@ var fx_frames := {}        # nombre -> SpriteFrames
 var fx_suma: CanvasItemMaterial
 var camara: Camera2D
 var sacudida := 0.0        # fuerza actual; baja sola
-var hitstop_hasta := 0     # ms (reloj real) en que termina el congelado
+var hitstop_resta := 0.0   # segundos (reales) que le quedan al congelado
 
 enum Estado { PRESENTACION, PELEA, FIN_ROUND, FIN_COMBATE }
 
@@ -400,12 +400,15 @@ func congelar(segundos: float):
 	if Engine.time_scale < 1.0 and Engine.time_scale != HITSTOP_ESCALA:
 		return   # hay cámara lenta del K.O.: no la piso
 	Engine.time_scale = HITSTOP_ESCALA
-	hitstop_hasta = maxi(hitstop_hasta, Time.get_ticks_msec() + int(segundos * 1000))
+	hitstop_resta = maxf(hitstop_resta, segundos)
 
 func actualizar_impacto(delta: float):
 	var real := delta / maxf(Engine.time_scale, 0.001)   # segundos reales de este cuadro
-	if Engine.time_scale == HITSTOP_ESCALA and Time.get_ticks_msec() >= hitstop_hasta:
-		Engine.time_scale = 1.0
+	# se descuenta con el tiempo real del cuadro (no con el reloj del sistema): así una pausa o un tirón no lo alargan
+	if Engine.time_scale == HITSTOP_ESCALA:
+		hitstop_resta -= real
+		if hitstop_resta <= 0:
+			Engine.time_scale = 1.0
 	if camara:
 		if sacudida > 0.2:
 			camara.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * sacudida
