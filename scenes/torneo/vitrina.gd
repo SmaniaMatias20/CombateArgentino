@@ -10,7 +10,7 @@ func _ready():
 	var todos := Partida.fighters()
 	var nombres := {}
 	for f in todos:
-		nombres[f.id] = f.name
+		nombres[f.id] = f.get("completo", f.name)
 	for i in Partida.ORDEN_REGIONES.size():
 		var r: String = Partida.ORDEN_REGIONES[i]
 		var c: Dictionary = Partida.copa(r)

@@ -81,6 +81,7 @@ const GUARDIA_ROTA_STUN := 1.3
 var guardia := GUARDIA_MAX
 var guardia_espera := 0.0
 var golpes_tirados := 0      # para las estadísticas del final
+var nombre_pila := ""          # de data/nombres.json (lo pone la pelea)
 var hit_done := false          # el golpe actual ya conectó
 var holding_back := false
 var lanzando := false          # el golpe actual es tirar el objeto, no un golpe cuerpo a cuerpo
@@ -1246,3 +1247,11 @@ func romper_guardia(from_dir: float):
 	golpeado.emit(global_position + Vector2(-from_dir * 28, -altura * 0.58), "guardia", true, false)
 	if sprite.sprite_frames.has_animation("hurt"):
 		sprite.play("hurt")
+
+
+## "Damián" (o el apodo si no tiene nombre) y "Damián, El Tío Borracho".
+func nombre_corto() -> String:
+	return nombre_pila if nombre_pila != "" else fighter_name
+
+func nombre_completo() -> String:
+	return ("%s, %s" % [nombre_pila, fighter_name]) if nombre_pila != "" else fighter_name

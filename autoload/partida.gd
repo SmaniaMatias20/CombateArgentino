@@ -354,6 +354,15 @@ func especiales() -> Dictionary:
 	return _especiales
 
 var _fighters_cache: Array = []
+var _nombres := {}
+## Nombre de pila de cada luchador (data/nombres.json); el apodo es su fighter_name.
+func nombres() -> Dictionary:
+	if _nombres.is_empty():
+		var a := FileAccess.open("res://data/nombres.json", FileAccess.READ)
+		if a:
+			_nombres = JSON.parse_string(a.get_as_text())
+	return _nombres
+
 func fighters() -> Array:
 	if not _fighters_cache.is_empty():
 		return _fighters_cache
@@ -369,7 +378,9 @@ func fighters() -> Array:
 		var inst = scene.instantiate()
 		var spr: AnimatedSprite2D = inst.get_node("AnimatedSprite2D")
 		var ret := "res://assets/ui/retratos/%s.png" % id
-		out.append({id = id, scene = scene, name = inst.fighter_name,
+		var pila: String = nombres().get(id, "")
+		out.append({id = id, scene = scene, name = inst.fighter_name, nombre = pila,
+			completo = ("%s, %s" % [pila, inst.fighter_name]) if pila != "" else inst.fighter_name,
 			frames = spr.sprite_frames, scale = spr.scale, offset = spr.offset,
 			retrato = load(ret) if ResourceLoader.exists(ret) else null,
 			# números para las barras de la selección

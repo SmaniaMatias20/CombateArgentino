@@ -115,7 +115,7 @@ func mostrar_final(f: Dictionary):
 	panel.size = Vector2(370, 250)
 	panel.add_theme_stylebox_override("panel", box(Color("1c2030"), ORO, 3))
 	add_child(panel)
-	var t := label("EL FINAL DE " + f.name.to_upper(), 18, Vector2(10, 12), Vector2(350, 30))
+	var t := label("EL FINAL DE " + String(f.get("nombre", f.name)).to_upper(), 18, Vector2(10, 12), Vector2(350, 30))
 	t.modulate = ORO
 	panel.add_child(t)
 	var cuerpo := label(texto, 17, Vector2(20, 52), Vector2(330, 185))
@@ -195,7 +195,10 @@ func big_sprite(f: Dictionary, feet: Vector2, flip: bool, tag: String, color: Co
 	var t := label(tag, 16, feet + Vector2(-140, -330), Vector2(280, 22))
 	t.modulate = color
 	add_child(t)
-	add_child(label(f.name, 24, feet + Vector2(-140, 12), Vector2(280, 34)))
+	var pila: String = f.get("nombre", "")
+	add_child(label(pila if pila != "" else f.name, 24, feet + Vector2(-140, 12), Vector2(280, 34)))
+	if pila != "":
+		add_child(label(f.name, 15, feet + Vector2(-140, 42), Vector2(280, 22)))
 
 func nombre_escenario(scene: PackedScene) -> String:
 	for s in Partida.stages():

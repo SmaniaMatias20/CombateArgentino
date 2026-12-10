@@ -259,7 +259,12 @@ func decir(f, texto: String, extra := 1.1):
 
 ## Antes del primer round: habla uno y le contesta el otro.
 func presentacion():
-	await wait(0.35)
+	# cartel de presentación: nombres grandes y los apodos abajo
+	hud.show_banner("%s  VS  %s" % [player.nombre_corto().to_upper(), enemy.nombre_corto().to_upper()],
+		"%s   ·   %s" % [player.fighter_name, enemy.fighter_name])
+	await wait(1.6)
+	hud.hide_banner()
+	await wait(0.2)
 	await decir(player, frase(player, "intro"))
 	await decir(enemy, frase(enemy, "intro"))
 
@@ -545,7 +550,7 @@ func end_round(time_over: bool):
 		hud.set_wins(winner, wins[winner])
 		var f = player if winner == "p1" else enemy
 		f.celebrate()
-		hud.show_banner("GANA %s" % f.fighter_name.to_upper())
+		hud.show_banner("GANA %s" % f.nombre_corto().to_upper())
 		if wins[winner] >= rounds_to_win:
 			await wait(0.6)
 			hud.hide_banner()
@@ -566,7 +571,7 @@ func end_match():
 	match Partida.modo:
 		Partida.Modo.VERSUS:
 			hud.show_banner("¡GANA JUGADOR %d!" % (1 if gano_jugador else 2),
-				"%s gana el combate   ·   ENTER revancha   ·   ESC elegir otros" % f.fighter_name, oro)
+				"%s gana el combate   ·   ENTER revancha   ·   ESC elegir otros" % f.nombre_completo(), oro)
 		Partida.Modo.SUPERVIVENCIA:
 			if gano_jugador:
 				hud.show_banner("¡VENCISTE A %d!" % (Partida.superv_vencidos + 1),
@@ -591,7 +596,7 @@ func end_match():
 					hud.show_banner("FIN DEL JUEGO", "Te quedaste sin vidas   ·   ENTER menú", rojo)
 		_:
 			hud.show_banner("¡GANASTE!" if gano_jugador else "PERDISTE",
-				"%s gana el combate   ·   ENTER revancha   ·   ESC elegir otros" % f.fighter_name,
+				"%s gana el combate   ·   ENTER revancha   ·   ESC elegir otros" % f.nombre_completo(),
 				oro if gano_jugador else rojo)
 
 	mostrar_estadisticas()
@@ -635,6 +640,8 @@ func spawn_fighters():
 
 	player = player_scene.instantiate()
 	enemy = enemy_scene.instantiate()
+	for x in [player, enemy]:
+		x.nombre_pila = Partida.nombres().get(x.scene_file_path.get_file().get_basename(), "")
 	player.is_player = true
 	enemy.is_player = Partida.modo == Partida.Modo.VERSUS
 	enemy.dificultad = Partida.dificultad
@@ -701,8 +708,8 @@ func mostrar_estadisticas():
 	capa.add_child(caja)
 	var filas := [["GOLPES QUE ENTRARON", "conectados"], ["GOLPES PARADOS", "bloqueados"], ["MEJOR COMBO", "combo"],
 		["CONTRAGOLPES", "contras"], ["GUARDIAS ROTAS", "guardias"], ["PUNTERÍA", "punteria"]]
-	caja.add_child(Estilo.etiqueta(player.fighter_name.to_upper(), 18, Vector2(10, 6), Vector2(150, 24), Estilo.ORO))
-	caja.add_child(Estilo.etiqueta(enemy.fighter_name.to_upper(), 18, Vector2(ancho - 160, 6), Vector2(150, 24), Estilo.ORO))
+	caja.add_child(Estilo.etiqueta(player.nombre_corto().to_upper(), 18, Vector2(10, 6), Vector2(150, 24), Estilo.ORO))
+	caja.add_child(Estilo.etiqueta(enemy.nombre_corto().to_upper(), 18, Vector2(ancho - 160, 6), Vector2(150, 24), Estilo.ORO))
 	for i in filas.size():
 		var y := 34.0 + i * 27
 		caja.add_child(Estilo.etiqueta(filas[i][0], 16, Vector2(160, y), Vector2(ancho - 320, 24), Color(0.8, 0.85, 0.95)))

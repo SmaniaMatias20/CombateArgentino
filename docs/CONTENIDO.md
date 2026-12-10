@@ -60,3 +60,7 @@ Animaciones opcionales que el juego usa si existen: `retroceder` (caminar hacia 
 ## Remates (`data/remates.json`)
 
 Nombre, frase y tipo de efecto de cada luchador. Hoja propia opcional en `assets/sprites/remates/<id>.png` (cuadros cuadrados en fila).
+
+## Nombres de los luchadores (`data/nombres.json`)
+
+Cada luchador tiene nombre de pila y apodo (su oficio, el `fighter_name` de la escena): «Damián, El Tío Borracho». La selección muestra el nombre grande y el apodo abajo; la presentación «DAMIÁN VS DOÑA EULALIA» con los apodos; el HUD de la pelea solo el apodo; carteles de victoria, torre, vitrina y finales usan el nombre. En el código: `Partida.nombres()`, y en el luchador `nombre_pila`, `nombre_corto()`, `nombre_completo()`.

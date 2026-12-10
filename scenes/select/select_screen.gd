@@ -152,14 +152,16 @@ func side_preview(feet: Vector2, flip: bool, color: Color, who: String) -> Dicti
 	raiz.add_child(tag)
 	var cartel := Panel.new()
 	cartel.position = feet + Vector2(-118, 10)
-	cartel.size = Vector2(236, 36)
+	cartel.size = Vector2(236, 46)
 	cartel.add_theme_stylebox_override("panel", Estilo.caja(Estilo.ROJO, Estilo.ORO, 3, 8))
 	raiz.add_child(cartel)
-	var n := Estilo.etiqueta("", 20, Vector2.ZERO, cartel.size)
+	var n := Estilo.etiqueta("", 20, Vector2(0, 1), Vector2(236, 26))
 	cartel.add_child(n)
+	var apodo := Estilo.etiqueta("", 12, Vector2(0, 25), Vector2(236, 18), Color(1, 0.92, 0.7))
+	cartel.add_child(apodo)
 	# barras: poder, velocidad, alcance y resistencia (de 1 a 6 rayitas, comparando con el plantel)
 	var caja := Panel.new()
-	caja.position = feet + Vector2(-118, 52)
+	caja.position = feet + Vector2(-118, 60)
 	caja.size = Vector2(236, 112)
 	caja.add_theme_stylebox_override("panel", Estilo.caja(Color(Estilo.AZUL, 0.92), Estilo.ORO_OSCURO, 2, 8))
 	raiz.add_child(caja)
@@ -179,7 +181,7 @@ func side_preview(feet: Vector2, flip: bool, color: Color, who: String) -> Dicti
 		k += 1
 	var esp := Estilo.etiqueta("", 12, Vector2(8, 88), Vector2(220, 20), Color("9fe0ff"))
 	caja.add_child(esp)
-	return {sprite = spr, name = n, barras = barras, raiz = raiz, especial = esp}
+	return {sprite = spr, name = n, apodo = apodo, barras = barras, raiz = raiz, especial = esp}
 
 func label(text: String, size: int, pos: Vector2, box_size: Vector2) -> Label:
 	var l := Label.new()
@@ -295,6 +297,7 @@ func show_preview(p: Dictionary, idx: int):
 	if idx < 0:
 		spr.visible = false
 		p.name.text = "?"
+		p.apodo.text = ""
 		p.especial.text = ""
 		for b in p.barras:
 			for r in p.barras[b]:
@@ -307,7 +310,8 @@ func show_preview(p: Dictionary, idx: int):
 		spr.scale = f.scale * 1.12
 		spr.offset = f.offset
 		spr.play("idle")
-	p.name.text = f.name.to_upper()
+	p.name.text = String(f.get("nombre", "")).to_upper() if f.get("nombre", "") != "" else f.name.to_upper()
+	p.apodo.text = f.name if f.get("nombre", "") != "" else ""
 	p.especial.text = "ESPECIAL: " + f.get("especial", "") if f.get("especial", "") != "" else ""
 	for b in p.barras:
 		var lleno: int = f.get("barra_" + b, 3)

@@ -368,6 +368,8 @@ func set_time(seconds: int):
 
 func show_banner(text: String, sub := "", color := Color.WHITE):
 	banner.text = text
+	# los carteles largos (ej. "DOÑA EULALIA VS DR. VENTURA") achican la letra para entrar en pantalla
+	banner.add_theme_font_size_override("font_size", clampi(roundi(84.0 * 16.0 / maxf(16.0, text.length())), 40, 84))
 	banner.modulate = Color.WHITE
 	banner.add_theme_color_override("font_color", Color("f5c518") if color == Color.WHITE else color)
 	cinta_banner.visible = true

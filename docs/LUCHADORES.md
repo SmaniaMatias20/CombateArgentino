@@ -38,3 +38,38 @@ Valores actuales de cada `scenes/fighters/<id>/<id>.tscn`. La altura sale de `to
 - Finales de la torre: `data/finales.json`.
 - Objetos lanzables: `assets/lanzables/<id>.png`.
 - El Tachero usa la carpeta `taxista`.
+
+## Nombres
+
+| Luchador (id) | Nombre |
+|---|---|
+| `abuela` | Doña Chela |
+| `arbitro` | Osvaldo |
+| `boxeadora` | Romina |
+| `bruja` | Doña Eulalia |
+| `colectivero` | Raúl |
+| `cumbiera` | Yanina |
+| `dealer` | Fede |
+| `delivery` | Brian |
+| `drag` | Lola |
+| `enfermera` | Marisa |
+| `garca` | Jorge |
+| `gaucho` | Don Segundo |
+| `gendarme` | Pereyra |
+| `gordo_compu` | Nahuel |
+| `guardavidas` | Facu |
+| `hincha` | Pity |
+| `influencer` | Mica |
+| `kiosquero` | Don Tito |
+| `maestra` | Graciela |
+| `mago` | Fantasio |
+| `mecanico` | Cacho |
+| `parrillero` | Rulo |
+| `patovica` | Toro |
+| `plomero` | Beto |
+| `politico` | Dr. Ventura |
+| `rockero` | Rocky |
+| `tarotista` | Zulema |
+| `taxista` | Ricardo |
+| `tio_borracho` | Damián |
+| `trapito` | Chino |
