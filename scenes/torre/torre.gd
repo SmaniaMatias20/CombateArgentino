@@ -5,10 +5,14 @@ extends Control
 const P1_COLOR := Color("4aa3ff")
 const ORO := Color("f2c418")
 const ROJO := Color("ff5a4a")
-const PISO_W := 330.0
-const PISO_H := 56.0
-const GAP := 7.0
-const BASE_Y := 600.0     # borde de abajo del primer piso
+## Fondo: el Obelisco con los casilleros de los pisos. Se muestra recortado (sin cielo ni plaza).
+const OBELISCO := preload("res://assets/ui/torre_obelisco.png")
+const RECORTE := Rect2(0, 120, 1024, 1180)        # parte de la imagen que se ve
+const ESCALA_OB := 648.0 / 1180.0
+const OB_X := (1152.0 - 1024.0 * ESCALA_OB) / 2.0
+## Casilleros en la imagen (arriba y abajo de cada uno), de abajo hacia arriba; el último es el rojo del jefe.
+const CASILLEROS := [[1162, 1246], [1063, 1149], [964, 1050], [865, 950], [766, 852], [670, 753],
+	[573, 657], [475, 560], [379, 462], [283, 367], [165, 270]]
 
 var todos: Array
 var marcador: Panel
@@ -21,8 +25,24 @@ func _ready():
 	for e in Partida.stages():
 		if e.id == "obelisco":
 			fondo_tex = e.texture
-	Estilo.fondo(self, fondo_tex, 0.38)
-	Estilo.cinta(self, "♛  ¡CAMPEÓN DE LA TORRE!" if campeon else "♛  LA TORRE", 36, 460 if campeon else 300, 28)
+	Estilo.fondo(self, fondo_tex, 0.3)
+	var ob := TextureRect.new()
+	var at := AtlasTexture.new()
+	at.atlas = OBELISCO
+	at.region = RECORTE
+	ob.texture = at
+	ob.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ob.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	ob.position = Vector2(OB_X, 0)
+	ob.size = Vector2(1024, 1180) * ESCALA_OB
+	add_child(ob)
+	# título arriba a la izquierda (la punta del Obelisco es el casillero del jefe)
+	var cartel := Panel.new()
+	cartel.position = Vector2(20, 16)
+	cartel.size = Vector2(250 if not campeon else 268, 50)
+	cartel.add_theme_stylebox_override("panel", Estilo.caja(Estilo.AZUL, ORO, 4, 12))
+	add_child(cartel)
+	cartel.add_child(Estilo.etiqueta("♛  ¡CAMPEÓN!" if campeon else "♛  LA TORRE", 26, Vector2.ZERO, cartel.size, Estilo.ORO))
 	if campeon:
 		var nuevos: Array = Partida.marcar_torre(todos[Partida.torre_jugador].id)
 		if not nuevos.is_empty():
@@ -104,13 +124,23 @@ func mostrar_final(f: Dictionary):
 	tw.tween_property(panel, "modulate:a", 1.0, 0.3)
 	tw.tween_property(cuerpo, "visible_ratio", 1.0, texto.length() / 40.0)
 
-func piso_y(i: int) -> float:
-	return BASE_Y - (i + 1) * PISO_H - i * GAP
+## Rectángulo en pantalla del casillero del piso i (0 = abajo). El Obelisco se angosta hacia arriba.
+func casillero(i: int) -> Rect2:
+	var c: Array = CASILLEROS[mini(i, CASILLEROS.size() - 1)]
+	var y0: float = c[0]
+	var y1: float = c[1]
+	var med := (y0 + y1) / 2.0
+	var izq := 370.0 - (med - 670.0) * 0.035
+	var der := 655.0 + (med - 670.0) * 0.035
+	var pos := Vector2(OB_X + izq * ESCALA_OB, (y0 - RECORTE.position.y) * ESCALA_OB)
+	return Rect2(pos, Vector2(der - izq, y1 - y0) * ESCALA_OB)
 
 func pos_marcador(i: int) -> Vector2:
-	if i >= Partida.torre_rivales.size():   # campeón: arriba de la torre
-		return Vector2(576 - 23, piso_y(Partida.torre_rivales.size() - 1) - 52)
-	return Vector2(576 - PISO_W / 2 - 58, piso_y(i) + (PISO_H - 46) / 2)
+	if i >= Partida.torre_rivales.size():   # campeón: en la punta del Obelisco
+		var r := casillero(Partida.torre_rivales.size() - 1)
+		return Vector2(r.get_center().x - 23, r.position.y - 52)
+	var r := casillero(i)
+	return Vector2(r.position.x - 52, r.get_center().y - 23)
 
 func piso(i: int) -> Panel:
 	var f: Dictionary = todos[Partida.torre_rivales[i]]
@@ -118,31 +148,32 @@ func piso(i: int) -> Panel:
 	var ganado := i < Partida.torre_piso
 	var actual := i == Partida.torre_piso
 	var p := Panel.new()
-	p.position = Vector2(576 - PISO_W / 2, piso_y(i))
-	p.size = Vector2(PISO_W, PISO_H)
-	var borde := ORO if actual else (ROJO if jefe else Estilo.AZUL_BORDE)
-	var relleno := ROJO.darkened(0.6) if jefe else Color(Estilo.AZUL, 0.94)
-	p.add_theme_stylebox_override("panel", box(relleno, borde, 4 if actual else 2))
+	var r := casillero(i)
+	p.position = r.position + Vector2(2, 2)
+	p.size = r.size - Vector2(4, 4)
+	var PISO_W := p.size.x
+	var PISO_H := p.size.y
+	# adentro del casillero del Obelisco: casi transparente, con borde dorado en el piso que toca
+	var borde := ORO if actual else Color(0, 0, 0, 0)
+	var relleno := Color(0, 0, 0, 0.0) if jefe else Color(0.05, 0.05, 0.12, 0.35)
+	p.add_theme_stylebox_override("panel", box(relleno, borde, 3 if actual else 0))
 	var cara := TextureRect.new()
 	cara.texture = portrait(f)
 	cara.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	cara.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	cara.position = Vector2(6, 4)
-	cara.size = Vector2(48, PISO_H - 8)
+	cara.position = Vector2(4, 3)
+	cara.size = Vector2(PISO_H * 1.2, PISO_H - 6)
 	p.add_child(cara)
-	var num := label("%d" % (i + 1), 14, Vector2(PISO_W - 34, 0), Vector2(28, PISO_H))
-	num.modulate = Color(1, 1, 1, 0.5)
-	p.add_child(num)
 	var texto: String = f.name.to_upper()
 	if jefe:
 		texto = "JEFE: " + texto
-	var nom := label(texto, 20, Vector2(60, 0), Vector2(PISO_W - 100, PISO_H))
+	var nom := label(texto, 14 if not jefe else 12, Vector2(PISO_H * 1.2 + 8, 0), Vector2(PISO_W - PISO_H * 1.2 - 12, PISO_H))
 	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	nom.clip_text = true
 	p.add_child(nom)
 	if ganado:
 		p.modulate = Color(1, 1, 1, 0.45)
-		var ok := label("✓", 30, Vector2(PISO_W - 70, 0), Vector2(40, PISO_H))
+		var ok := label("✓", 26, Vector2(4, 0), Vector2(PISO_H * 1.2, PISO_H))
 		ok.modulate = Color("6fdc6f")
 		p.add_child(ok)
 	return p

@@ -78,7 +78,7 @@ Se guardan en `user://combate_argentino.cfg` (en Windows: `%APPDATA%\Godot\app_u
 
 ## La Torre
 
-- 8 rivales al azar sin repetir, cada uno con su escenario.
+- 11 rivales al azar sin repetir (10 pisos y el jefe), cada uno con su escenario. La pantalla de la torre es el Obelisco con un casillero por piso (`assets/ui/torre_obelisco.png`).
 - La dificultad sube de 0,25 (piso 1) a 1,0 (jefe).
 - El último piso es el **jefe final**: un luchador con 50 % más de vida (falta un sprite propio).
 - Si perdés, reintentás el mismo piso.
@@ -129,3 +129,62 @@ godot --headless --fixed-fps 60 -s tools/balance.gd -- 0 435 resultados.csv
 Cada par pelea dos veces (cambiando de lado), a 1 round, con la IA a 0,6 de los dos lados. El CSV tiene ganador, vida que le quedó y duración. En la simulación se apaga el congelado de los golpes, que se mide en tiempo real.
 
 **Primera medición (diciembre 2026, 1740 peleas):** el que más ganaba llegaba al 61 % y el que menos al 40 %. Se ajustó la vida de los extremos (unos 4 puntos de vida por cada 5 % lejos del 50 %): bajaron Boxeadora, Árbitro, Gendarme, Tachero, Político, Hincha, Parrillero y Colectivero; subieron Maestra, Rockero, Mecánico, Tarotista, Dealer, Enfermera, Trapito y Guardavidas. Con 116 peleas por luchador, la medición tiene un margen de unos ±9 puntos: para afinar más hacen falta más peleas.
+
+## Especiales propios (`data/especiales.json`)
+
+Cada luchador tiene su especial (botón de especial, K). Mientras se recarga (`espera`, en segundos), el botón hace el especial común. Al usarlo, el nombre aparece arriba de la cabeza. La IA los usa igual que el especial común.
+
+| Tipo | Qué hace (números que se pueden cambiar) |
+|---|---|
+| `cura` | Se cura (cura, espera) |
+| `aturde` | Golpe que deja aturdido (dano, alcance, aturde) |
+| `rafaga` | Varios golpes seguidos (dano, golpes) |
+| `maldicion` | El rival va más lento (alcance, dura, espera) |
+| `embestida` | Cruza la pantalla y derriba (dano, velocidad, dura) |
+| `potenciar` | Más daño o más velocidad por un rato (efecto, dura, espera) |
+| `teletransporte` | Aparece detrás y pega por la espalda (dano, espera) |
+| `robo_vida` | Pega y se cura (dano, cura, alcance) |
+| `antiaereo` | Salta pegando hacia arriba y derriba (dano) |
+| `escudo` | No le entran golpes por un rato (dura, espera) |
+| `llamarada` | Fuego a distancia, varios golpes (dano, golpes, alcance) |
+| `empujon` | Empujón fuerte que derriba (dano) |
+| `atrae` | Atrae al rival desde lejos y lo aturde (dano, alcance) |
+| `robo_super` | Le roba barra de súper (dano, roba, alcance) |
+| `contra` | Espera: si le pegan, esquiva y devuelve (dano, dura, espera) |
+
+| Luchador | Especial | Tipo |
+|---|---|---|
+| La Abuela | ¡UN MATECITO! | cura |
+| El Árbitro | ¡TARJETA ROJA! | aturde |
+| La Boxeadora | ¡RÁFAGA DE JABS! | rafaga |
+| La Bruja | ¡MAL DE OJO! | maldicion |
+| El Colectivero | ¡FRENA EL 60! | embestida |
+| La Cumbiera | ¡SUBILE EL VOLUMEN! | potenciar |
+| El Dealer | ¡ME ESFUMO! | teletransporte |
+| El Delivery | ¡LLEGÓ TU PEDIDO! | embestida |
+| La Drag | ¡DESLUMBRANTE! | aturde |
+| La Enfermera | ¡VACUNA! | cura |
+| El Garca | ¡TE COBRO INTERESES! | robo_vida |
+| El Gaucho | ¡PATADA DE POTRO! | antiaereo |
+| El Gendarme | ¡ESCUDO! | escudo |
+| El Gordo Compu | ¡LAG! | maldicion |
+| El Guardavidas | ¡AL RESCATE! | embestida |
+| El Hincha | ¡ALIENTO! | potenciar |
+| El Influencer | ¡DAME LIKE! | robo_super |
+| El Kiosquero | ¡UN ALFAJOR! | cura |
+| La Maestra | ¡AL RINCÓN! | aturde |
+| El Mago | ¡TACHÁN! | teletransporte |
+| El Mecánico | ¡SERVICE COMPLETO! | rafaga |
+| El Parrillero | ¡FUEGO A LA PARRILLA! | llamarada |
+| El Patovica | ¡VOS NO PASÁS! | empujon |
+| El Plomero | ¡SOPAPA! | atrae |
+| El Político | ¡PROMESAS! | robo_super |
+| El Rockero | ¡SOLO DE GUITARRA! | potenciar |
+| La Tarotista | ¡SALIÓ LA MUERTE! | maldicion |
+| El Tachero | ¡BAJADA DE BANDERA! | embestida |
+| El Tío Borracho | ¡NO ME TOQUES! | contra |
+| El Trapito | ¡TE LO CUIDO! | robo_vida |
+
+Estados visibles: violeta = lento (maldición), dorado = potenciado, celeste = escudo, rosado = esperando para contraatacar.
+
+**Balance con especiales:** dos rondas de simulación (3480 peleas). Se bajaron el escudo, las curas y los robos de vida, se reforzaron la embestida, la patada del Gaucho y la maldición, y "aparecer detrás" ahora pega por la espalda. Quedó entre 25 % y 65 % de victorias (con un margen de ±9 por azar); el Delivery es el más flojo y se le subió la vida.

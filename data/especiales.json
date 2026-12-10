@@ -1,0 +1,200 @@
+{
+ "_tipos": "embestida, cura, aturde, rafaga, empujon, atrae, llamarada, antiaereo, potenciar, maldicion, teletransporte, robo_super, robo_vida, escudo, contra",
+ "abuela": {
+  "tipo": "cura",
+  "nombre": "¡UN MATECITO!",
+  "cura": 9,
+  "espera": 11
+ },
+ "arbitro": {
+  "tipo": "aturde",
+  "nombre": "¡TARJETA ROJA!",
+  "dano": 9,
+  "alcance": 190,
+  "aturde": 1.0
+ },
+ "boxeadora": {
+  "tipo": "rafaga",
+  "nombre": "¡RÁFAGA DE JABS!",
+  "dano": 6,
+  "golpes": 4
+ },
+ "bruja": {
+  "tipo": "maldicion",
+  "nombre": "¡MAL DE OJO!",
+  "alcance": 480,
+  "dura": 5,
+  "espera": 9
+ },
+ "colectivero": {
+  "tipo": "embestida",
+  "nombre": "¡FRENA EL 60!",
+  "dano": 16,
+  "velocidad": 640,
+  "dura": 0.45
+ },
+ "cumbiera": {
+  "tipo": "potenciar",
+  "nombre": "¡SUBILE EL VOLUMEN!",
+  "efecto": "velocidad",
+  "dura": 5,
+  "espera": 12
+ },
+ "dealer": {
+  "tipo": "teletransporte",
+  "nombre": "¡ME ESFUMO!",
+  "espera": 3,
+  "dano": 12
+ },
+ "delivery": {
+  "tipo": "embestida",
+  "nombre": "¡LLEGÓ TU PEDIDO!",
+  "dano": 16,
+  "velocidad": 820,
+  "dura": 0.32
+ },
+ "drag": {
+  "tipo": "aturde",
+  "nombre": "¡DESLUMBRANTE!",
+  "dano": 7,
+  "alcance": 210,
+  "aturde": 1.0
+ },
+ "enfermera": {
+  "tipo": "cura",
+  "nombre": "¡VACUNA!",
+  "cura": 11,
+  "espera": 11
+ },
+ "garca": {
+  "tipo": "robo_vida",
+  "nombre": "¡TE COBRO INTERESES!",
+  "dano": 11,
+  "cura": 6,
+  "alcance": 190
+ },
+ "gaucho": {
+  "tipo": "antiaereo",
+  "nombre": "¡PATADA DE POTRO!",
+  "dano": 17
+ },
+ "gendarme": {
+  "tipo": "escudo",
+  "nombre": "¡ESCUDO!",
+  "dura": 0.9,
+  "espera": 11
+ },
+ "gordo_compu": {
+  "tipo": "maldicion",
+  "nombre": "¡LAG!",
+  "alcance": 480,
+  "dura": 5,
+  "espera": 9
+ },
+ "guardavidas": {
+  "tipo": "embestida",
+  "nombre": "¡AL RESCATE!",
+  "dano": 15,
+  "velocidad": 760,
+  "dura": 0.35
+ },
+ "hincha": {
+  "tipo": "potenciar",
+  "nombre": "¡ALIENTO!",
+  "efecto": "dano",
+  "dura": 5,
+  "espera": 12
+ },
+ "influencer": {
+  "tipo": "robo_super",
+  "nombre": "¡DAME LIKE!",
+  "dano": 5,
+  "roba": 35,
+  "alcance": 280
+ },
+ "kiosquero": {
+  "tipo": "cura",
+  "nombre": "¡UN ALFAJOR!",
+  "cura": 10,
+  "espera": 9
+ },
+ "maestra": {
+  "tipo": "aturde",
+  "nombre": "¡AL RINCÓN!",
+  "dano": 8,
+  "alcance": 200,
+  "aturde": 1.1
+ },
+ "mago": {
+  "tipo": "teletransporte",
+  "nombre": "¡TACHÁN!",
+  "espera": 3,
+  "dano": 12
+ },
+ "mecanico": {
+  "tipo": "rafaga",
+  "nombre": "¡SERVICE COMPLETO!",
+  "dano": 5,
+  "golpes": 3
+ },
+ "parrillero": {
+  "tipo": "llamarada",
+  "nombre": "¡FUEGO A LA PARRILLA!",
+  "dano": 6,
+  "golpes": 3,
+  "alcance": 260
+ },
+ "patovica": {
+  "tipo": "empujon",
+  "nombre": "¡VOS NO PASÁS!",
+  "dano": 13
+ },
+ "plomero": {
+  "tipo": "atrae",
+  "nombre": "¡SOPAPA!",
+  "dano": 6,
+  "alcance": 330
+ },
+ "politico": {
+  "tipo": "robo_super",
+  "nombre": "¡PROMESAS!",
+  "dano": 5,
+  "roba": 35,
+  "alcance": 280
+ },
+ "rockero": {
+  "tipo": "potenciar",
+  "nombre": "¡SOLO DE GUITARRA!",
+  "efecto": "dano",
+  "dura": 5,
+  "espera": 12
+ },
+ "tarotista": {
+  "tipo": "maldicion",
+  "nombre": "¡SALIÓ LA MUERTE!",
+  "alcance": 480,
+  "dura": 5,
+  "espera": 9
+ },
+ "taxista": {
+  "tipo": "embestida",
+  "nombre": "¡BAJADA DE BANDERA!",
+  "dano": 15,
+  "velocidad": 700,
+  "dura": 0.4
+ },
+ "tio_borracho": {
+  "tipo": "contra",
+  "nombre": "¡NO ME TOQUES!",
+  "dano": 14,
+  "dura": 0.8,
+  "espera": 4
+ },
+ "trapito": {
+  "tipo": "robo_vida",
+  "nombre": "¡TE LO CUIDO!",
+  "dano": 10,
+  "cura": 5,
+  "alcance": 180
+ }
+}

@@ -103,6 +103,8 @@ func _ready():
 	# contador de combo: se muestra del lado del que pega
 	player.golpeado.connect(func(_a, _b, _c, _d): hud.show_combo("cpu", player.combo_recibido))
 	enemy.golpeado.connect(func(_a, _b, _c, _d): hud.show_combo("p1", enemy.combo_recibido))
+	player.especial_usado.connect(on_especial.bind(player))
+	enemy.especial_usado.connect(on_especial.bind(enemy))
 	player.golpeado.connect(on_golpe)
 	enemy.golpeado.connect(on_golpe)
 	camara = stage.get_node_or_null("camera")
@@ -208,6 +210,38 @@ func presentacion():
 	await wait(0.35)
 	await decir(player, frase(player, "intro"))
 	await decir(enemy, frase(enemy, "intro"))
+
+# ---------- especiales propios ----------
+
+## Nombre del especial arriba de la cabeza y un efecto según el tipo.
+func on_especial(nombre: String, tipo: String, f):
+	var cabeza: Vector2 = f.global_position + Vector2(0, -f.altura - 30)
+	var l := Estilo.etiqueta(nombre, 22, Vector2.ZERO, Vector2(360, 34), Estilo.ORO)
+	var n := Node2D.new()
+	n.z_index = 70
+	n.global_position = cabeza
+	l.position = Vector2(-180, -17)
+	n.add_child(l)
+	add_child(n)
+	var t := create_tween()
+	t.tween_property(n, "position:y", cabeza.y - 40, 0.9)
+	t.parallel().tween_property(l, "modulate:a", 0.0, 0.9).set_delay(0.5)
+	t.tween_callback(n.queue_free)
+	var pecho: Vector2 = f.global_position + Vector2(0, -f.altura * 0.55)
+	match tipo:
+		"cura": efecto("estrella_azul", pecho, 1.0)
+		"potenciar": efecto("px_onda", pecho, 1.2)
+		"escudo": efecto("px_onda", pecho, 1.0)
+		"maldicion":
+			efecto("anillo_violeta", pecho, 1.0)
+			var o = enemy if f == player else player
+			efecto("anillo_violeta", o.global_position + Vector2(0, -o.altura * 0.55), 1.2)
+		"teletransporte": efecto("px_polvo", f.global_position, 0.8)
+		"embestida": efecto("px_polvo", f.global_position, 1.0)
+		"llamarada":
+			var frente := -1.0 if f.sprite.flip_h else 1.0
+			for i in 3:
+				efecto("fuego", pecho + Vector2(frente * (70 + i * 70), 0), 0.8)
 
 # ---------- súper ----------
 

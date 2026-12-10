@@ -12,7 +12,7 @@ var modo := Modo.CPU
 var dificultad := 0.4
 
 # ---------- torre ----------
-const PISOS_TORRE := 8
+const PISOS_TORRE := 11   # 10 pisos y el jefe, como los casilleros del Obelisco (assets/ui/torre_obelisco.png)
 ## Índices (en fighters()) del luchador del jugador y de los rivales, de abajo hacia arriba.
 var torre_jugador := -1
 var torre_rivales: Array = []
@@ -210,6 +210,14 @@ const STAGE_NAMES := {
 }
 
 ## [{id, scene, name, frames}] de todos los luchadores (cada carpeta con <id>/<id>.tscn, menos base).
+var _especiales := {}
+func especiales() -> Dictionary:
+	if _especiales.is_empty():
+		var f := FileAccess.open("res://data/especiales.json", FileAccess.READ)
+		if f:
+			_especiales = JSON.parse_string(f.get_as_text())
+	return _especiales
+
 var _fighters_cache: Array = []
 func fighters() -> Array:
 	if not _fighters_cache.is_empty():
@@ -232,7 +240,8 @@ func fighters() -> Array:
 			# números para las barras de la selección
 			vida = inst.max_health, velocidad = inst.speed,
 			poder = (inst.attack_damage + inst.kick_damage + inst.special_damage) / 3.0,
-			alcance = (inst.attack_reach + inst.kick_reach + inst.special_reach) / 3.0})
+			alcance = (inst.attack_reach + inst.kick_reach + inst.special_reach) / 3.0,
+			especial = especiales().get(id, {}).get("nombre", "")})
 		inst.free()
 	# cada número pasado a una escala de 1 a 6 rayitas, según el más bajo y el más alto del plantel
 	for k in ["vida", "velocidad", "poder", "alcance"]:

@@ -4,6 +4,8 @@ extends CharacterBody2D
 signal health_changed(current: int, maximum: int)
 signal knocked_out
 ## Recibió un golpe: dónde conectó, con qué ("attack", "kick", "special"), si se cubrió y si lo dejó K.O.
+## Usó su especial propio (para mostrar el nombre arriba de la cabeza y su efecto).
+signal especial_usado(nombre: String, tipo: String)
 ## Despegó o aterrizó (para el polvito en el piso).
 ## Cambió la carga de la súper (0 a SUPER_MAX).
 signal super_cambio(valor: float)
@@ -86,6 +88,7 @@ func _ready():
 	sprite.frame_changed.connect(_on_frame_changed)
 	sprite.animation_finished.connect(_on_animation_finished)
 	escala_base = sprite.scale
+	cargar_especial()
 	if collision_standard and collision_standard.shape is RectangleShape2D:
 		altura = collision_standard.shape.size.y
 	inclinar_en_aire = sprite.sprite_frames.has_animation("jump") and sprite.sprite_frames.get_frame_count("jump") <= 1
@@ -110,6 +113,10 @@ func _physics_process(delta):
 	if is_ko or derribado:
 		velocity.x = move_toward(velocity.x, 0, 900 * delta)
 		move_and_slide()
+		return
+	actualizar_estados(delta)
+	if embestida_t > 0:
+		seguir_embestida(delta)
 		return
 
 	# Aturdido: se lo lleva el empujón y no puede hacer nada
@@ -137,7 +144,10 @@ func _physics_process(delta):
 		attack("kick")
 	elif quiere(input, "special") and puede_golpear("special") and is_on_floor():
 		usar("special")
-		attack("special")
+		if tiene_especial() and esp_espera <= 0:
+			hacer_especial()
+		else:
+			attack("special")   # sin especial propio (o esperando que se recargue): el especial común
 	elif quiere(input, "throw") and puede_lanzar():
 		usar("throw")
 		lanzar()
@@ -159,7 +169,7 @@ func _physics_process(delta):
 		velocity.x = 0
 		sprite.play("crouch")
 	elif not is_attacking:
-		velocity.x = direction * speed
+		velocity.x = direction * speed * factor_velocidad()
 
 		if input.get("jump", false) and is_on_floor():
 			velocity.y = jump_force
@@ -427,6 +437,219 @@ func _process(_delta):
 
 # ---------- golpes ----------
 
+# ---------- especial propio (data/especiales.json) ----------
+# Cada luchador tiene un tipo de especial con sus números. Si está recargándose, el botón hace el especial común.
+static var _especiales := {}
+var esp := {}                  # datos del especial de este luchador
+var esp_espera := 0.0          # recarga
+var en_especial := ""          # tipo del especial en curso
+var lento := 0.0               # maldición: va más lento (segundos)
+var potenciado := 0.0          # potenciado (segundos)
+var potencia := ""             # "dano" o "velocidad"
+var escudo_t := 0.0
+var contra_t := 0.0
+var embestida_t := 0.0
+var embestida_vel := 0.0
+var embestida_pego := false
+
+func cargar_especial():
+	if _especiales.is_empty():
+		var f := FileAccess.open("res://data/especiales.json", FileAccess.READ)
+		if f:
+			_especiales = JSON.parse_string(f.get_as_text())
+	esp = _especiales.get(scene_file_path.get_file().get_basename(), {})
+
+func tiene_especial() -> bool:
+	if esp.is_empty():
+		cargar_especial()
+	return esp.has("tipo")
+
+func factor_velocidad() -> float:
+	var f := 1.0
+	if lento > 0:
+		f *= 0.6
+	if potenciado > 0 and potencia == "velocidad":
+		f *= 1.45
+	return f
+
+func actualizar_estados(delta: float):
+	esp_espera = maxf(0, esp_espera - delta)
+	for v in ["lento", "potenciado", "escudo_t", "contra_t"]:
+		var antes_v: float = get(v)
+		set(v, maxf(0, antes_v - delta))
+	# colores: violeta si está maldito, dorado si está potenciado, celeste con escudo
+	var c := Color.WHITE
+	if lento > 0: c = Color(0.8, 0.6, 1.0)
+	if potenciado > 0: c = Color(1.0, 0.9, 0.55)
+	if escudo_t > 0: c = Color(0.6, 0.85, 1.0)
+	if contra_t > 0: c = Color(1.0, 0.75, 0.75)
+	sprite.self_modulate = c
+
+func n(clave: String, defecto: float) -> float:
+	return float(esp.get(clave, defecto))
+
+func hacer_especial():
+	var tipo: String = esp.tipo
+	en_especial = tipo
+	esp_espera = n("espera", 2.5)
+	especial_usado.emit(esp.get("nombre", ""), tipo)
+	var frente := -1.0 if sprite.flip_h else 1.0
+	match tipo:
+		"embestida":
+			attack("special")
+			hit_done = true
+			embestida_t = n("dura", 0.4)
+			embestida_vel = n("velocidad", 700) * frente
+			embestida_pego = false
+		"antiaereo":
+			attack("special")
+			velocity.y = jump_force * 0.85
+		"cura", "potenciar", "escudo", "contra", "maldicion", "teletransporte":
+			attack("special")
+			hit_done = true
+			resolver_sin_golpe(tipo, frente)
+		_:
+			attack("special")   # aturde, ráfaga, empujón, atrae, llamarada, robos: pegan en el cuadro del golpe
+
+## Especiales que no son un golpe: se resuelven solos.
+func resolver_sin_golpe(tipo: String, frente: float):
+	match tipo:
+		"cura":
+			await get_tree().create_timer(0.35).timeout
+			if en_especial == "cura" and not is_ko:   # si le pegaron en el medio, no se cura
+				current_health = mini(max_health, current_health + int(n("cura", 12)))
+				health_changed.emit(current_health, max_health)
+				flash(Color(0.6, 1.0, 0.6))
+		"potenciar":
+			potenciado = n("dura", 5)
+			potencia = esp.get("efecto", "dano")
+		"escudo":
+			escudo_t = n("dura", 1.2)
+		"contra":
+			contra_t = n("dura", 0.8)
+			if sprite.sprite_frames.has_animation("block"):
+				sprite.play("block")
+		"maldicion":
+			await get_tree().create_timer(0.2).timeout
+			if opponent and absf(opponent.global_position.x - global_position.x) <= n("alcance", 450) and not opponent.is_ko:
+				opponent.lento = n("dura", 4)
+				opponent.flash(Color(0.7, 0.4, 1.0))
+		"teletransporte":
+			if opponent == null:
+				return
+			var t := create_tween()
+			t.tween_property(sprite, "modulate:a", 0.0, 0.12)
+			await t.finished
+			var x: float = opponent.global_position.x - signf(opponent.global_position.x - global_position.x) * -90.0
+			global_position.x = clampf(x, -540, 540)
+			create_tween().tween_property(sprite, "modulate:a", 1.0, 0.12)
+			# aparece detrás y pega por la espalda (no se puede bloquear: el rival está mirando para el otro lado)
+			sprite.flip_h = opponent.global_position.x < global_position.x
+			await get_tree().create_timer(0.1).timeout
+			if is_ko or opponent.is_ko or stun > 0:
+				return
+			var dx := opponent.global_position.x - global_position.x
+			if absf(dx) < kick_reach + 20:
+				var vida_antes: int = opponent.current_health
+				opponent.take_hit(int(n("dano", 12)), signf(dx), "agarre")
+				conecto = true
+				cargar_super(maxf(0, vida_antes - opponent.current_health) * 1.2)
+
+## En el cuadro del golpe del especial: según el tipo.
+func golpe_especial():
+	var tipo := en_especial
+	var frente := -1.0 if sprite.flip_h else 1.0
+	var dx := opponent.global_position.x - global_position.x
+	var adelante := signf(dx) == frente or absf(dx) < 20
+	var dist := absf(dx)
+	var alcance := n("alcance", special_reach)
+	var vida_antes: int = opponent.current_health
+	match tipo:
+		"aturde":
+			if adelante and dist <= alcance:
+				opponent.take_hit(int(n("dano", 8)), frente, "special")
+				if not opponent.derribado and not opponent.is_ko and opponent.current_health < vida_antes - 2:
+					opponent.stun = maxf(opponent.stun, n("aturde", 1.0))   # bloqueado no aturde (el daño baja mucho)
+		"rafaga":
+			for i in int(n("golpes", 3)):
+				if is_ko or stun > 0 or derribado:   # si le pegaron en el medio, se corta
+					break
+				dx = opponent.global_position.x - global_position.x
+				if signf(dx) == frente and absf(dx) <= special_reach + 20:
+					opponent.take_hit(int(n("dano", 6)), frente, "attack" if i < int(n("golpes", 3)) - 1 else "special")
+				await get_tree().create_timer(0.11).timeout
+		"empujon":
+			if adelante and dist <= special_reach + 10:
+				opponent.take_hit(int(n("dano", 13)), frente, "special")
+				if not opponent.is_ko and not opponent.derribado:
+					opponent.derribar(frente * 2.2)
+		"atrae":
+			if adelante and dist <= alcance:
+				opponent.global_position.x = global_position.x + frente * 75
+				opponent.take_hit(int(n("dano", 8)), -frente, "special")
+				if not opponent.derribado and not opponent.is_ko:
+					opponent.stun = maxf(opponent.stun, 0.6)
+		"llamarada":
+			for i in int(n("golpes", 3)):
+				if is_ko or stun > 0 or derribado:
+					break
+				dx = opponent.global_position.x - global_position.x
+				if signf(dx) == frente and absf(dx) <= alcance:
+					opponent.take_hit(int(n("dano", 6)), frente, "special" if i == int(n("golpes", 3)) - 1 else "attack")
+				await get_tree().create_timer(0.15).timeout
+		"antiaereo":
+			if adelante and dist <= special_reach + 10 and absf(opponent.global_position.y - global_position.y) < 260:
+				opponent.take_hit(int(n("dano", 14)), frente, "special")
+				if not opponent.is_ko and not opponent.derribado:
+					opponent.derribar(frente)
+		"robo_super":
+			if adelante and dist <= alcance:
+				opponent.take_hit(int(n("dano", 5)), frente, "special")
+				var robado := minf(opponent.super_carga, n("roba", 35))
+				opponent.cargar_super(-robado)
+				cargar_super(robado)
+		"robo_vida":
+			if adelante and dist <= alcance:
+				opponent.take_hit(int(n("dano", 10)), frente, "special")
+				if opponent.current_health < vida_antes:
+					current_health = mini(max_health, current_health + int(n("cura", 8)))
+					health_changed.emit(current_health, max_health)
+	conecto = opponent.current_health < vida_antes
+	cargar_super(maxf(0, vida_antes - opponent.current_health) * 1.2)
+
+## Embestida: cruza la pantalla y al que se lleva puesto lo tira.
+func seguir_embestida(delta: float):
+	embestida_t -= delta
+	velocity.x = embestida_vel
+	move_and_slide()
+	if embestida_pego or opponent == null or opponent.is_ko:
+		return
+	var dx := opponent.global_position.x - global_position.x
+	if absf(dx) < 80 and signf(dx) == signf(embestida_vel) and absf(opponent.global_position.y - global_position.y) < 150:
+		embestida_pego = true
+		embestida_t = minf(embestida_t, 0.06)
+		var vida_antes: int = opponent.current_health
+		opponent.take_hit(int(n("dano", 14)), signf(embestida_vel), "special")
+		if opponent.current_health < vida_antes - 3 and not opponent.is_ko and not opponent.derribado:
+			opponent.derribar(signf(embestida_vel))
+		conecto = true
+		cargar_super(maxf(0, vida_antes - opponent.current_health) * 1.2)
+	if embestida_t <= 0:
+		velocity.x = 0
+
+## Contra: si le pegan mientras espera, esquiva y devuelve un golpe que tira.
+func contraatacar(from_dir: float):
+	contra_t = 0
+	var frente := -from_dir
+	sprite.flip_h = frente < 0
+	attack("kick")
+	hit_done = true
+	if opponent and not opponent.is_ko:
+		opponent.take_hit(int(n("dano", 14)), frente, "special")
+		if not opponent.is_ko and not opponent.derribado:
+			opponent.derribar(frente)
+	especial_usado.emit("¡CONTRA!", "contra")
+
 # ---------- margen de entrada y agarre ----------
 
 ## Anota cuándo se apretó cada acción (el flanco: de suelta a apretada).
@@ -623,6 +846,9 @@ func _on_frame_changed():
 	var reach: float = SUPER_ALCANCE if en_super and anim == "special" else get(anim + "_reach")
 	if opponent == null or opponent.is_ko or not can_act:
 		return
+	if en_especial != "" and anim == "special":
+		golpe_especial()   # el especial propio resuelve su golpe, con su propio alcance
+		return
 	var dx := opponent.global_position.x - global_position.x
 	var facing := -1.0 if sprite.flip_h else 1.0
 	if signf(dx) != facing and absf(dx) > 20:
@@ -636,6 +862,8 @@ func _on_frame_changed():
 		golpe = "super"
 	if not is_player:
 		dmg = roundi(dmg * lerpf(0.85, 1.25, dificultad))   # la IA difícil pega más fuerte
+	if potenciado > 0 and potencia == "dano":
+		dmg = roundi(dmg * 1.4)
 	var vida_antes: int = opponent.current_health
 	opponent.take_hit(dmg, facing, golpe, not is_on_floor())
 	conecto = true
@@ -645,6 +873,7 @@ func _on_frame_changed():
 func _on_animation_finished():
 	if String(sprite.animation) in GOLPES:
 		en_super = false
+		en_especial = ""
 		if lanzando:   # por si la animación no pasó por el cuadro del golpe
 			soltar_objeto()
 		is_attacking = false
@@ -654,6 +883,13 @@ func is_blocking() -> bool:
 
 func take_hit(damage: int, from_dir: float, golpe := "attack", aereo := false):
 	if is_ko or derribado or invencible > 0:
+		return
+	if contra_t > 0 and golpe != "throw":
+		contraatacar(from_dir)
+		return
+	if escudo_t > 0:
+		damage = 0
+		golpeado.emit(global_position + Vector2(-from_dir * 28, -altura * 0.58), golpe, true, false)
 		return
 	# el agarre no se bloquea; un golpe que viene de un salto no se para agachado (hay que cubrirse parado)
 	var blocked := is_blocking() and golpe != "agarre" and not (aereo and is_crouching)
@@ -732,6 +968,14 @@ func reset(pos: Vector2):
 	stun = 0
 	combo_recibido = 0
 	derribado = false
+	en_especial = ""
+	esp_espera = 0
+	lento = 0
+	potenciado = 0
+	escudo_t = 0
+	contra_t = 0
+	embestida_t = 0
+	sprite.self_modulate = Color.WHITE
 	invencible = 0
 	apretado_en = {}
 	antes = {}

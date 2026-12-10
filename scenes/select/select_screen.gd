@@ -160,7 +160,7 @@ func side_preview(feet: Vector2, flip: bool, color: Color, who: String) -> Dicti
 	# barras: poder, velocidad, alcance y resistencia (de 1 a 6 rayitas, comparando con el plantel)
 	var caja := Panel.new()
 	caja.position = feet + Vector2(-118, 52)
-	caja.size = Vector2(236, 92)
+	caja.size = Vector2(236, 112)
 	caja.add_theme_stylebox_override("panel", Estilo.caja(Color(Estilo.AZUL, 0.92), Estilo.ORO_OSCURO, 2, 8))
 	raiz.add_child(caja)
 	var barras := {}
@@ -177,7 +177,9 @@ func side_preview(feet: Vector2, flip: bool, color: Color, who: String) -> Dicti
 			rayas.append(c)
 		barras[b] = rayas
 		k += 1
-	return {sprite = spr, name = n, barras = barras, raiz = raiz}
+	var esp := Estilo.etiqueta("", 12, Vector2(8, 88), Vector2(220, 20), Color("9fe0ff"))
+	caja.add_child(esp)
+	return {sprite = spr, name = n, barras = barras, raiz = raiz, especial = esp}
 
 func label(text: String, size: int, pos: Vector2, box_size: Vector2) -> Label:
 	var l := Label.new()
@@ -292,6 +294,7 @@ func show_preview(p: Dictionary, idx: int):
 	if idx < 0:
 		spr.visible = false
 		p.name.text = "?"
+		p.especial.text = ""
 		for b in p.barras:
 			for r in p.barras[b]:
 				r.color = Color(1, 1, 1, 0.12)
@@ -304,6 +307,7 @@ func show_preview(p: Dictionary, idx: int):
 		spr.offset = f.offset
 		spr.play("idle")
 	p.name.text = f.name.to_upper()
+	p.especial.text = "ESPECIAL: " + f.get("especial", "") if f.get("especial", "") != "" else ""
 	for b in p.barras:
 		var lleno: int = f.get("barra_" + b, 3)
 		for r in 6:
