@@ -7,7 +7,7 @@ se escala para que mida lo mismo que el luchador en el juego y se apoya con los 
 línea y el casco en la misma columna que su cuadro "idle" actual (así no baila al cambiar de animación).
 
 Uso:  python3 tools/importar_filas.py <luchador> <hoja.png> <fila>:<animación> [<fila>:<animación> ...]
-      [--escala=1.3]  (filas desde 1; la escala se calcula sola si no se da). Ej.: importar_filas.py delivery hoja.png 1:idle 2:victoria 3:jump 4:walk
+      [--escala=1.3] [--cuadros=10 (si las figuras se tocan, corta en casilleros parejos)]  (filas desde 1; la escala se calcula sola si no se da). Ej.: importar_filas.py delivery hoja.png 1:idle 2:victoria 3:jump 4:walk
 Escribe assets/sprites/fighters/<luchador>/<animación>/1.png, 2.png... y las suma a la escena del luchador.
 La referencia de tamaño es la fila de caminata o quieto de la misma hoja (la primera que aparezca de
 idle/walk/retroceder), comparada con el idle actual del luchador.
@@ -41,7 +41,7 @@ def filas(rgb):
     return [(cortes[i] + (3 if i else 0), cortes[i + 1] - 3) for i in range(len(cortes) - 1)]
 
 
-def figuras(rgb, y0, y1):
+def figuras(rgb, y0, y1, cuadros=0):
     fondo, _ = mascara(rgb[y0:y1])
     op = ~fondo
     col = op.sum(0) > 2
@@ -55,6 +55,14 @@ def figuras(rgb, y0, y1):
     if ini is not None:
         segs.append((ini, len(col)))
     segs = [s for s in segs if s[1] - s[0] > 15]
+    cuenta = op.sum(0)
+    while cuadros and len(segs) < cuadros:
+        # figuras que se tocan (pelo, capa): parte la más ancha por la columna con menos dibujo del medio
+        k = max(range(len(segs)), key=lambda i: segs[i][1] - segs[i][0])
+        a_, b_ = segs[k]
+        m0, m1 = a_ + (b_ - a_) // 4, b_ - (b_ - a_) // 4
+        corte = m0 + int(np.argmin(cuenta[m0:m1]))
+        segs[k:k + 1] = [(a_, corte), (corte, b_)]
     out = []
     for a, b in segs:
         a, b = max(0, a - 3), min(rgb.shape[1], b + 3)
@@ -95,6 +103,8 @@ def main():
     luchador, hoja = sys.argv[1], sys.argv[2]
     pedidos = [p.split(':') for p in sys.argv[3:] if not p.startswith('--escala=')]
     forzada = [float(p.split('=')[1]) for p in sys.argv[3:] if p.startswith('--escala=')]
+    cuadros = [int(p.split('=')[1]) for p in sys.argv[3:] if p.startswith('--cuadros=')]
+    pedidos = [p for p in pedidos if not p[0].startswith('--cuadros=')]
     rgb = np.array(Image.open(hoja).convert('RGB')).astype(int)
     fs = filas(rgb)
     base = os.path.join(ROOT, 'assets', 'sprites', 'fighters', luchador)
@@ -102,7 +112,7 @@ def main():
     rb = ref.getbbox()
     alto_ref = rb[3] - rb[1]
     casco_ref = rb[0] + casco_x(ref.crop(rb))
-    figs = {anim: figuras(rgb, *fs[int(n) - 1]) for n, anim in pedidos}
+    figs = {anim: figuras(rgb, *fs[int(n) - 1], cuadros[0] if cuadros else 0) for n, anim in pedidos}
     medida = next(a for a in ['idle', 'walk', 'retroceder', 'victoria'] if a in figs)
     escala = forzada[0] if forzada else alto_ref / np.median([f.height for f in figs[medida]])
     print(f'{len(fs)} filas; escala {escala:.2f} (referencia {medida})')
