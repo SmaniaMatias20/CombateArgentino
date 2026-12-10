@@ -23,6 +23,7 @@ const POR_ESCENARIO := {
 	"mendoza": [["viento", 0.3]],          # zonda
 	"san_juan": [["viento", 0.35]],        # zonda
 	"santiago": [["viento", 0.2]],         # calor seco
+	"catamarca": [["viento", 0.35]],       # seco, con viento
 	"la_pampa": [["viento", 0.45]],        # llanura ventosa
 	# Córdoba: famosa por el granizo
 	"cordoba": [["granizo", 0.35], ["tormenta", 0.15]],
