@@ -17,6 +17,7 @@ const GLOBO := preload("res://scenes/fight/globo.gd")
 const TUTORIAL := preload("res://scenes/fight/tutorial.gd")
 const FRASES_ARCHIVO := "res://data/frases.json"
 ## Efectos de golpe: tiras de 9 cuadros de 176x176 en assets/fx/.
+const REMATES_ARCHIVO := "res://data/remates.json"
 const FX_DIR := "res://assets/fx/"
 const FX_LISTA := ["fuego", "corte_azul", "salpicadura", "polvo", "lineas", "estrella_azul",
 	"anillo_violeta", "piedras", "estrellas_mareo", "grieta",
@@ -51,6 +52,8 @@ var estado := Estado.PRESENTACION
 var round_num := 0
 var wins := {p1 = 0, cpu = 0}
 var time_left := 0.0
+var ultimo_ko := {}          # {lado, golpe} del golpe que dejó K.O.
+var remates := {}
 var stats := {p1 = {conectados = 0, bloqueados = 0, combo = 0, contras = 0, guardias = 0},
 	cpu = {conectados = 0, bloqueados = 0, combo = 0, contras = 0, guardias = 0}}
 
@@ -71,6 +74,9 @@ func _ready():
 
 	hud = HUD.new()
 	add_child(hud)
+	var arch_r := FileAccess.open(REMATES_ARCHIVO, FileAccess.READ)
+	if arch_r:
+		remates = JSON.parse_string(arch_r.get_as_text())
 	var arch := FileAccess.open(FRASES_ARCHIVO, FileAccess.READ)
 	if arch:
 		frases = JSON.parse_string(arch.get_as_text())
@@ -517,6 +523,8 @@ func end_round(time_over: bool):
 		hud.show_banner("¡TIEMPO!")
 	elif player.is_ko and enemy.is_ko:
 		hud.show_banner("DOBLE K.O.", "", Color("ff5a4a"))
+	elif hay_remate(winner):
+		await remate(player if winner == "p1" else enemy, enemy if winner == "p1" else player)
 	else:
 		hud.show_banner("K.O.", "", Color("ff5a4a"))
 		Engine.time_scale = 0.35        # cámara lenta en el golpe final
@@ -668,9 +676,11 @@ func _exit_tree():
 
 # ---------- estadísticas ----------
 
-func anotar_golpe(_punto, golpe: String, bloqueado: bool, _ko, lado: String, golpeado_f):
+func anotar_golpe(_punto, golpe: String, bloqueado: bool, ko: bool, lado: String, golpeado_f):
 	if golpe == "guardia":
 		return
+	if ko:
+		ultimo_ko = {lado = lado, golpe = golpe}
 	var st: Dictionary = stats[lado]
 	if bloqueado:
 		st.bloqueados += 1
@@ -712,3 +722,174 @@ func texto_stat(lado: String, clave: String) -> String:
 	if clave == "combo":
 		return "%d golpes" % st.combo if st.combo > 1 else "-"
 	return str(st[clave])
+
+
+# ---------- remates ----------
+# Si el golpe que define el combate es un especial o la súper, el ganador hace su remate:
+# cámara lenta, pantalla oscura, cartel con el nombre, el efecto propio y su frase.
+# Con sprite propio (assets/sprites/remates/<id>.png, cuadros en fila) se agrega esa animación.
+
+const REMATE_GOLPES := ["special", "super"]
+const REMATES_SPRITES := "res://assets/sprites/remates/"
+
+func hay_remate(winner: String) -> bool:
+	if winner == "" or Partida.modo in [Partida.Modo.PRACTICA, Partida.Modo.TUTORIAL]:
+		return false
+	if wins[winner] + 1 < rounds_to_win:
+		return false   # solo el round que define el combate
+	return ultimo_ko.get("lado", "") == winner and ultimo_ko.get("golpe", "") in REMATE_GOLPES
+
+func remate(f, otro):
+	var datos: Dictionary = remates.get(id_de(f), {nombre = "REMATE", frase = "", tipo = "volar"})
+	var lado := "p1" if f == player else "cpu"
+	# oscurece el escenario y frena el tiempo
+	var oscuro := ColorRect.new()
+	oscuro.color = Color(0.02, 0.0, 0.06, 0)
+	oscuro.size = Vector2(4000, 3000)
+	oscuro.position = Vector2(-2000, -1500)
+	stage.add_child(oscuro)
+	create_tween().tween_property(oscuro, "color:a", 0.75, 0.3)
+	Engine.time_scale = 0.4
+	var zoom_antes := camara.zoom if camara else Vector2.ONE
+	if camara:
+		create_tween().set_ignore_time_scale().tween_property(camara, "zoom", zoom_antes * 1.25, 0.5).set_trans(Tween.TRANS_CUBIC)
+	hud.show_super(lado, datos.nombre, "¡REMATE!")
+	await wait(0.5)
+	var pecho: Vector2 = otro.global_position + Vector2(0, -otro.altura * 0.5)
+	sprite_remate(f)
+	match String(datos.tipo):
+		"aplastar": await remate_aplastar(f, otro, 2.6)
+		"lluvia": await remate_lluvia(f, otro)
+		"volar": await remate_volar(f, otro)
+		"fuego":
+			for i in 6:
+				efecto("fuego", pecho + Vector2(randf_range(-40, 40), randf_range(-50, 40)), 1.1)
+				await wait(0.12)
+			create_tween().tween_property(otro.sprite, "modulate", Color(0.25, 0.2, 0.2), 0.6)
+			efecto("px_polvo", otro.global_position, 1.2)
+			await wait(0.6)
+		"explosion":
+			efecto("px_explosion", pecho, 1.6)
+			sacudida = 12.0
+			await wait(0.3)
+			efecto("px_explosion", pecho + Vector2(30, -40), 1.1)
+			create_tween().tween_property(otro.sprite, "modulate", Color(0.3, 0.3, 0.3), 0.3)
+			await wait(0.7)
+		"mareo":
+			for i in 4:
+				efecto("px_mareo", otro.global_position + Vector2(0, -otro.altura * 0.2 - 30), 1.0)
+				efecto("estrellas_mareo", otro.global_position + Vector2(0, -otro.altura * 0.2 - 30), 0.8)
+				await wait(0.3)
+		"rayo":
+			var blanco := ColorRect.new()
+			blanco.color = Color(1, 1, 1, 0.9)
+			blanco.size = Vector2(4000, 3000)
+			blanco.position = Vector2(-2000, -1500)
+			blanco.z_index = 60
+			stage.add_child(blanco)
+			create_tween().set_ignore_time_scale().tween_property(blanco, "color:a", 0.0, 0.5)
+			get_tree().create_timer(0.6, true, false, true).timeout.connect(blanco.queue_free)
+			efecto("anillo_violeta", pecho, 1.6)
+			efecto("estrella_azul", pecho, 1.3)
+			sacudida = 8.0
+			create_tween().tween_property(otro.sprite, "modulate", Color(0.35, 0.3, 0.5), 0.3)
+			await wait(0.8)
+	Engine.time_scale = 1.0
+	if camara:
+		create_tween().tween_property(camara, "zoom", zoom_antes, 0.4)
+	await decir(f, String(datos.get("frase", "")), 1.0)
+	var t := create_tween()
+	t.tween_property(oscuro, "color:a", 0.0, 0.4)
+	t.tween_callback(oscuro.queue_free)
+
+## Si existe la hoja del remate propio, la reproduce sobre el ganador (si no, hace su especial).
+func sprite_remate(f):
+	var ruta := REMATES_SPRITES + id_de(f) + ".png"
+	if ResourceLoader.exists(ruta):
+		var tex: Texture2D = load(ruta)
+		var n := maxi(1, roundi(tex.get_width() / float(tex.get_height())))   # cuadros cuadrados en fila
+		var frames: SpriteFrames = f.sprite.sprite_frames
+		if frames.has_animation("remate"):
+			frames.remove_animation("remate")
+		frames.add_animation("remate")
+		frames.set_animation_loop("remate", false)
+		frames.set_animation_speed("remate", 10)
+		var w := tex.get_width() / n
+		for i in n:
+			var a := AtlasTexture.new()
+			a.atlas = tex
+			a.region = Rect2(i * w, 0, w, tex.get_height())
+			frames.add_frame("remate", a)
+		f.sprite.play("remate")
+	elif f.sprite.sprite_frames.has_animation("special"):
+		f.sprite.play("special")
+
+## Le cae encima un objeto gigante (el lanzable del ganador) y lo aplasta.
+func remate_aplastar(f, otro, tam: float):
+	var obj := objeto_de(f)
+	obj.scale = Vector2(tam, tam)
+	obj.global_position = otro.global_position + Vector2(0, -700)
+	obj.z_index = 55
+	add_child(obj)
+	var t := create_tween()
+	t.tween_property(obj, "global_position:y", otro.global_position.y - 40, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await t.finished
+	sacudida = 14.0
+	efecto("px_polvo", otro.global_position, 2.0)
+	efecto("px_fuerte", otro.global_position + Vector2(0, -30), 1.3)
+	create_tween().tween_property(otro.sprite, "scale:y", otro.sprite.scale.y * 0.35, 0.12)
+	await wait(0.9)
+	var t2 := create_tween()
+	t2.tween_property(obj, "modulate:a", 0.0, 0.3)
+	t2.tween_callback(obj.queue_free)
+
+## Le llueven objetos del ganador.
+func remate_lluvia(f, otro):
+	for i in 9:
+		var obj := objeto_de(f)
+		obj.scale = Vector2(1.3, 1.3)
+		obj.global_position = otro.global_position + Vector2(randf_range(-90, 90), -650 - i * 40)
+		obj.z_index = 55
+		obj.rotation = randf_range(-1, 1)
+		add_child(obj)
+		var t := create_tween()
+		t.tween_property(obj, "global_position:y", otro.global_position.y - randf_range(10, 60), 0.4).set_ease(Tween.EASE_IN)
+		t.parallel().tween_property(obj, "rotation", obj.rotation + randf_range(-4, 4), 0.4)
+		t.tween_callback(func(): efecto("px_debil", obj.global_position, 0.8))
+		t.tween_property(obj, "modulate:a", 0.0, 0.5).set_delay(0.4)
+		t.tween_callback(obj.queue_free)
+		await wait(0.1)
+	sacudida = 8.0
+	await wait(0.6)
+
+## Sale volando hasta perderse en el cielo, con brillito al final.
+func remate_volar(f, otro):
+	efecto("px_fuerte", otro.global_position + Vector2(0, -otro.altura * 0.5), 1.4)
+	sacudida = 10.0
+	var dir := 1.0 if otro.global_position.x >= f.global_position.x else -1.0
+	otro.set_physics_process(false)
+	var origen: Vector2 = otro.global_position
+	var destino: Vector2 = origen + Vector2(dir * 120, -900)   # casi para arriba: no se va de los costados
+	var t := create_tween()
+	t.tween_property(otro, "global_position", destino, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.parallel().tween_property(otro.sprite, "rotation", dir * TAU * 3, 0.9)
+	t.parallel().tween_property(otro, "scale", Vector2(0.15, 0.15), 0.9)
+	await t.finished
+	efecto("estrella_azul", destino, 0.8)
+	await wait(0.5)
+	# queda escondido donde estaba (no fuera de la pantalla)
+	otro.visible = false
+	otro.global_position = origen
+	otro.scale = Vector2.ONE
+
+## El objeto lanzable del luchador, quieto en su primer cuadro.
+func objeto_de(f) -> Node2D:
+	var s := AnimatedSprite2D.new()
+	if f.lanzable_frames:
+		s.sprite_frames = f.lanzable_frames
+		s.play("vuelo")   # gira mientras cae
+	else:
+		var sf := SpriteFrames.new()
+		sf.add_frame("default", fx_frames["px_fuerte"].get_frame_texture("default", 0))
+		s.sprite_frames = sf
+	return s

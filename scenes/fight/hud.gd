@@ -262,7 +262,7 @@ func set_guardia(side: String, valor: float, maximo: float):
 		fill.position.x = g.x + 2 + (SUPER_W - 4) - w
 
 ## Cartel de la súper: retrato grande que entra de costado, franja dorada y el nombre.
-func show_super(side: String, nombre: String):
+func show_super(side: String, nombre: String, titulo := "¡SÚPER!"):
 	var right: bool = side != "p1"
 	var raiz := Control.new()
 	add_child(raiz)
@@ -283,7 +283,7 @@ func show_super(side: String, nombre: String):
 	cara.position = Vector2(cx + (300 if right else -300), 180)
 	raiz.add_child(cara)
 	var txt := make_label(64, Vector2(0, 0), Vector2(1152, 80))
-	txt.text = "¡SÚPER!"
+	txt.text = titulo
 	txt.add_theme_color_override("font_color", Color.WHITE)
 	txt.position = Vector2(0, 248)
 	txt.reparent(raiz)

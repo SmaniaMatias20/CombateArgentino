@@ -36,6 +36,12 @@ Modo del menú. Elegís luchador y peleás contra rivales al azar, un round cada
 
 Al terminar cada combate (menos práctica y tutorial) aparece un cuadro con golpes que entraron, parados, mejor combo, contragolpes, guardias rotas y puntería (golpes que tocaron / golpes tirados).
 
+## Remates
+
+Si el golpe que define el combate (el K.O. del round que da la victoria) es un **especial o la súper**, el ganador hace su **remate**: cámara lenta, zoom, pantalla oscura, cartel «¡REMATE!» con el nombre, un efecto propio y su frase. No hay remates en Práctica ni en Tutorial.
+
+Los datos están en `data/remates.json` (`nombre`, `frase`, `tipo`). Tipos: `aplastar` (le cae su objeto gigante), `lluvia` (le llueven objetos), `volar` (sale volando hasta el cielo), `fuego`, `explosion`, `mareo` y `rayo`. Si existe `assets/sprites/remates/<id>.png` (cuadros cuadrados en fila), el ganador hace esa animación; si no, usa su especial.
+
 ## Agarre
 
 **Golpe + patada juntos** (apretados con menos de 0,13 s de diferencia), pegado al rival (100 px). **No se puede bloquear**: saca 14 y lo derriba. Si el rival no está cerca, es un manotazo al aire que te deja expuesto. La IA lo usa contra quien se encierra cubriéndose. En pantalla táctil: apretar GOLPE y PATADA a la vez.

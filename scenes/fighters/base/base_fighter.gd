@@ -45,7 +45,7 @@ const HITSTUN := 0.35          # segundos sin poder actuar después de recibir u
 const KNOCKBACK := 320.0
 const BLOCK_FACTOR := 0.2      # daño que pasa cuando te cubrís
 const BLOCKSTUN := 0.18
-const GOLPES := ["attack", "kick", "special"]
+const GOLPES := ["attack", "kick", "special", "agarre"]   # "agarre": solo si el luchador tiene esa animación
 const LANZABLE := preload("res://scenes/fight/lanzable.gd")
 const TRAJE_ALT := preload("res://scenes/fighters/base/traje_alt.gdshader")
 const LANZAR_ESPERA := 2.2     # segundos entre un lanzamiento y otro
@@ -231,7 +231,9 @@ func _physics_process(delta):
 				sprite.play("jump")
 		elif direction != 0:
 			# hacia atrás, la caminata va al revés (si no, parece que camina para adelante y se desliza)
-			if holding_back:
+			if holding_back and sprite.sprite_frames.has_animation("retroceder"):
+				sprite.play("retroceder", factor_velocidad())
+			elif holding_back:
 				sprite.play("walk", -factor_velocidad())
 			else:
 				sprite.play("walk", factor_velocidad())
@@ -759,7 +761,7 @@ func puede_agarrar() -> bool:
 func agarrar():
 	usar("attack")
 	usar("kick")
-	attack()
+	attack("agarre")   # si no tiene la animación propia, usa la del golpe
 	hit_done = true          # el movimiento no pega como golpe normal
 	await get_tree().create_timer(0.12).timeout
 	if not is_attacking or opponent == null or opponent.is_ko or opponent.derribado:
@@ -1099,7 +1101,9 @@ func reset(pos: Vector2):
 
 func celebrate():
 	can_act = false
-	if sprite.sprite_frames.has_animation("special"):
+	if sprite.sprite_frames.has_animation("victoria"):
+		sprite.play("victoria")
+	elif sprite.sprite_frames.has_animation("special"):
 		sprite.play("special")
 
 ## Caminata más pareja: ida y vuelta (1 2 3 4 3 2) en vez de saltar del último al primero,
@@ -1109,6 +1113,14 @@ func suavizar_caminata():
 	if not sf.has_animation("walk") or sf.get_frame_count("walk") < 3 or sf.has_meta("caminata_ok"):
 		return
 	var n := sf.get_frame_count("walk")
+	if n >= 8:
+		# caminata completa (un paso de cada pie): no hace falta ida y vuelta, solo la velocidad
+		var v := (7.0 * speed / 220.0 + 2.0) * n / 6.0
+		sf.set_animation_speed("walk", v)
+		if sf.has_animation("retroceder"):
+			sf.set_animation_speed("retroceder", v * sf.get_frame_count("retroceder") / n)
+		sf.set_meta("caminata_ok", true)
+		return
 	for i in range(n - 2, 0, -1):
 		sf.add_frame("walk", sf.get_frame_texture("walk", i))
 	sf.set_animation_speed("walk", 7.0 * speed / 220.0 + 2.0)

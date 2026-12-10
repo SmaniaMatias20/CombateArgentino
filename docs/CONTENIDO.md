@@ -40,3 +40,23 @@ Tiras de cuadros cuadrados en `assets/fx/`. Cuáles se usan para cada golpe se d
 ## HUD
 
 Gráficos en `assets/ui/hud/` (marco y rellenos de la barra, marco del retrato, marco del reloj, dígitos normales y urgentes). `hud.gd` documenta las medidas de cada uno.
+
+
+## Animaciones nuevas desde hojas por filas (`tools/importar_filas.py`)
+
+Para sumar o reemplazar animaciones de un luchador con hojas de una fila por movimiento (fondo verde liso, mirando a la derecha):
+
+```
+python3 tools/importar_filas.py delivery hoja.png 1:idle 2:victoria 3:jump 4:walk
+python3 tools/importar_filas.py delivery hoja2.png 4:retroceder 5:agarre --escala=1.30
+```
+
+Recorta cada figura, saca el verde, la escala al tamaño del luchador y la apoya en el piso con el casco/cabeza en la misma columna que su `idle`. Después hay que sumar los cuadros a la escena del luchador (SpriteFrames) y correr `godot --headless --import`.
+
+Animaciones opcionales que el juego usa si existen: `retroceder` (caminar hacia atrás), `victoria` (al ganar), `agarre` (al agarrar). Con una caminata de 8 o más cuadros no se hace la ida y vuelta automática.
+
+**Pedido ideal de hojas:** personaje de 220–250 px de alto, cuadros de 256×256, 8–12 cuadros por fila, fondo #00FF00. Mandar como archivo (el chat achica las imágenes a unos 2000 px de ancho).
+
+## Remates (`data/remates.json`)
+
+Nombre, frase y tipo de efecto de cada luchador. Hoja propia opcional en `assets/sprites/remates/<id>.png` (cuadros cuadrados en fila).
