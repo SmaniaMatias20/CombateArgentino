@@ -34,6 +34,11 @@ def mascara(rgb):
 def filas(rgb):
     fondo, _ = mascara(rgb)
     ys = np.where((~fondo).mean(1) > 0.8)[0]   # línea separadora: casi toda la fila sin verde claro
+    if len(ys) == 0:
+        # sin líneas separadoras: se corta por las franjas horizontales vacías
+        vacio = np.where((~fondo).mean(1) < 0.002)[0]
+        huecos = [(vacio[i], vacio[i + 1]) for i in range(len(vacio) - 1) if vacio[i + 1] - vacio[i] > 40]
+        return [(int(a) + 1, int(b)) for a, b in huecos]
     cortes = [0]
     for y in ys:
         if y - cortes[-1] > 20:
