@@ -7,7 +7,7 @@ se escala para que mida lo mismo que el luchador en el juego y se apoya con los 
 línea y el casco en la misma columna que su cuadro "idle" actual (así no baila al cambiar de animación).
 
 Uso:  python3 tools/importar_filas.py <luchador> <hoja.png> <fila>:<animación> [<fila>:<animación> ...]
-      [--escala=1.3] [--cuadros=10 (si las figuras se tocan, corta en casilleros parejos)]  (filas desde 1; la escala se calcula sola si no se da). Ej.: importar_filas.py delivery hoja.png 1:idle 2:victoria 3:jump 4:walk
+      [--escala=1.3] [--cuadros=10 (si las figuras se tocan, corta en casilleros parejos)]  (filas desde 1; fila:animación:cuadros fuerza la cantidad de esa fila; la escala se calcula sola si no se da). Ej.: importar_filas.py delivery hoja.png 1:idle 2:victoria 3:jump 4:walk
 Escribe assets/sprites/fighters/<luchador>/<animación>/1.png, 2.png... y las suma a la escena del luchador.
 La referencia de tamaño es la fila de caminata o quieto de la misma hoja (la primera que aparezca de
 idle/walk/retroceder), comparada con el idle actual del luchador.
@@ -29,8 +29,8 @@ def mascara(rgb):
 
 
 def filas(rgb):
-    _, linea = mascara(rgb)
-    ys = np.where(linea.mean(1) > 0.8)[0]
+    fondo, _ = mascara(rgb)
+    ys = np.where((~fondo).mean(1) > 0.8)[0]   # línea separadora: casi toda la fila sin verde claro
     cortes = [0]
     for y in ys:
         if y - cortes[-1] > 20:
@@ -112,7 +112,11 @@ def main():
     rb = ref.getbbox()
     alto_ref = rb[3] - rb[1]
     casco_ref = rb[0] + casco_x(ref.crop(rb))
-    figs = {anim: figuras(rgb, *fs[int(n) - 1], cuadros[0] if cuadros else 0) for n, anim in pedidos}
+    figs = {}
+    for ped in pedidos:   # fila:animación o fila:animación:cuadros
+        n, anim = ped[0], ped[1]
+        cant = int(ped[2]) if len(ped) > 2 else (cuadros[0] if cuadros else 0)
+        figs[anim] = figuras(rgb, *fs[int(n) - 1], cant)
     medida = next(a for a in ['idle', 'walk', 'retroceder', 'victoria'] if a in figs)
     escala = forzada[0] if forzada else alto_ref / np.median([f.height for f in figs[medida]])
     print(f'{len(fs)} filas; escala {escala:.2f} (referencia {medida})')
