@@ -33,10 +33,10 @@ func _ready():
 	if campeon:
 		var nuevos: Array = Partida.marcar_torre(todos[Partida.torre_jugador].id)
 		if not nuevos.is_empty():
-			var d := label("¡DESTRABASTE!  " + "   ·   ".join(nuevos), 18, Vector2(0, 584), Vector2(1152, 26))
+			var d := label("¡DESTRABASTE!  " + "   ·   ".join(nuevos), 18, Vector2(0, 600), Vector2(1152, 22))
 			d.modulate = Color("6fdc6f")
 			add_child(d)
-	var pie := label("ENTER volver al menú" if campeon else "ENTER / J pelear    ESC menú", 15, Vector2(0, 614), Vector2(1152, 24))
+	var pie := label("ENTER volver al menú" if campeon else "ENTER / J pelear    ESC menú", 15, Vector2(0, 622), Vector2(1152, 24))
 	pie.modulate = Color(1, 1, 1, 0.6)
 	add_child(pie)
 
@@ -48,6 +48,8 @@ func _ready():
 	var yo: Dictionary = todos[Partida.torre_jugador]
 	big_sprite(yo, Vector2(190, 500), false, "TU LUCHADOR", P1_COLOR, "special" if campeon else "idle")
 
+	if campeon:
+		mostrar_final(yo)
 	if not campeon:
 		var rival: Dictionary = todos[Partida.torre_rivales[Partida.torre_piso]]
 		var tag := "JEFE FINAL" if Partida.es_jefe(Partida.torre_piso) else "PRÓXIMO RIVAL"
@@ -77,6 +79,37 @@ func _ready():
 		t.tween_property(marcador, "position", destino, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	else:
 		marcador.position = destino
+
+## El final de este luchador, a la derecha de la torre (de data/finales.json).
+func mostrar_final(f: Dictionary):
+	var arch := FileAccess.open("res://data/finales.json", FileAccess.READ)
+	if arch == null:
+		return
+	var finales: Dictionary = JSON.parse_string(arch.get_as_text())
+	var texto: String = finales.get(f.id, "")
+	if texto == "":
+		return
+	var panel := Panel.new()
+	panel.position = Vector2(760, 130)
+	panel.size = Vector2(370, 250)
+	panel.add_theme_stylebox_override("panel", box(Color("1c2030"), ORO, 3))
+	add_child(panel)
+	var t := label("EL FINAL DE " + f.name.to_upper(), 18, Vector2(10, 12), Vector2(350, 30))
+	t.modulate = ORO
+	panel.add_child(t)
+	var cuerpo := label(texto, 17, Vector2(20, 52), Vector2(330, 185))
+	cuerpo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cuerpo.custom_minimum_size = Vector2(330, 0)
+	cuerpo.set_deferred("size", Vector2(330, 185))
+	cuerpo.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	cuerpo.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	cuerpo.visible_ratio = 0.0
+	panel.add_child(cuerpo)
+	panel.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_interval(0.8)
+	tw.tween_property(panel, "modulate:a", 1.0, 0.3)
+	tw.tween_property(cuerpo, "visible_ratio", 1.0, texto.length() / 40.0)
 
 func piso_y(i: int) -> float:
 	return BASE_Y - (i + 1) * PISO_H - i * GAP
