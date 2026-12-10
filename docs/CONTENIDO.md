@@ -55,6 +55,8 @@ Recorta cada figura, saca el verde, la escala al tamaño del luchador y la apoya
 
 Animaciones opcionales que el juego usa si existen: `retroceder` (caminar hacia atrás), `victoria` (al ganar), `agarre` (al agarrar). Con una caminata de 8 o más cuadros no se hace la ida y vuelta automática.
 
+Opciones: `fila:animación:cuadros` fuerza la cantidad de una fila; `--ropa-verde` para personajes con ropa verde o amarillo flúo (solo saca el verde puro y no corrige tonos verdosos). Las figuras se separan por manchas conectadas: un puño que invade el casillero de al lado sigue siendo de su dueño.
+
 **Pedido ideal de hojas:** personaje de 220–250 px de alto, cuadros de 256×256, 8–12 cuadros por fila, fondo #00FF00. Mandar como archivo (el chat achica las imágenes a unos 2000 px de ancho).
 
 ## Remates (`data/remates.json`)

@@ -7,7 +7,7 @@ se escala para que mida lo mismo que el luchador en el juego y se apoya con los 
 línea y el casco en la misma columna que su cuadro "idle" actual (así no baila al cambiar de animación).
 
 Uso:  python3 tools/importar_filas.py <luchador> <hoja.png> <fila>:<animación> [<fila>:<animación> ...]
-      [--escala=1.3] [--cuadros=10 (si las figuras se tocan, corta en casilleros parejos)]  (filas desde 1; fila:animación:cuadros fuerza la cantidad de esa fila; la escala se calcula sola si no se da). Ej.: importar_filas.py delivery hoja.png 1:idle 2:victoria 3:jump 4:walk
+      [--ropa-verde (personaje con ropa verde/amarillo flúo)] [--escala=1.3] [--cuadros=10 (si las figuras se tocan, corta en casilleros parejos)]  (filas desde 1; fila:animación:cuadros fuerza la cantidad de esa fila; la escala se calcula sola si no se da). Ej.: importar_filas.py delivery hoja.png 1:idle 2:victoria 3:jump 4:walk
 Escribe assets/sprites/fighters/<luchador>/<animación>/1.png, 2.png... y las suma a la escena del luchador.
 La referencia de tamaño es la fila de caminata o quieto de la misma hoja (la primera que aparezca de
 idle/walk/retroceder), comparada con el idle actual del luchador.
@@ -18,12 +18,15 @@ import sys
 import numpy as np
 from PIL import Image
 
+SOLO_CROMA = False       # --croma-estricto: solo verde puro es fondo
+SIN_TENIDO = False       # --sin-tenido: no corregir partes verdosas (ropa verde)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def mascara(rgb):
     r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
-    fondo = (g > 140) & (g > r + 50) & (g > b + 50)
+    # verde de croma (casi puro): no se come los verdes amarillentos de la ropa (chaleco del trapito)
+    fondo = (g > 140) & (g > r + 50) & (g > b + 50) & (((r < 110) & (b < 110)) | (not SOLO_CROMA))
     linea = (r < 60) & (g < 60) & (b < 60)
     return fondo, linea
 
@@ -42,51 +45,59 @@ def filas(rgb):
 
 
 def figuras(rgb, y0, y1, cuadros=0):
-    fondo, _ = mascara(rgb[y0:y1])
+    """Figuras de una fila. Separa por manchas conectadas (no por columnas), así un puño estirado
+    que se mete en el casillero de al lado sigue siendo de su dueño."""
+    from scipy import ndimage
+    banda = rgb[y0:y1]
+    fondo, _ = mascara(banda)
     op = ~fondo
-    col = op.sum(0) > 2
-    segs, ini = [], None
-    for x, v in enumerate(col):
-        if v and ini is None:
-            ini = x
-        if not v and ini is not None:
-            segs.append((ini, x))
-            ini = None
-    if ini is not None:
-        segs.append((ini, len(col)))
-    segs = [s for s in segs if s[1] - s[0] > 15]
-    cuenta = op.sum(0)
-    while cuadros and len(segs) < cuadros:
-        # figuras que se tocan (pelo, capa): parte la más ancha por la columna con menos dibujo del medio
-        k = max(range(len(segs)), key=lambda i: segs[i][1] - segs[i][0])
-        a_, b_ = segs[k]
-        m0, m1 = a_ + (b_ - a_) // 4, b_ - (b_ - a_) // 4
-        corte = m0 + int(np.argmin(cuenta[m0:m1]))
-        segs[k:k + 1] = [(a_, corte), (corte, b_)]
+    op[:3] = False
+    op[-3:] = False
+    etiquetas, n = ndimage.label(op, structure=np.ones((3, 3)))
+    if n == 0:
+        return []
+    areas = ndimage.sum(op, etiquetas, range(1, n + 1))
+    cajas = ndimage.find_objects(etiquetas)
+    grandes = sorted([i for i in range(n) if areas[i] > areas.max() * 0.12], key=lambda i: cajas[i][1].start)
+    grupos = [[i] for i in grandes]
+
+    def rango(g):
+        return min(cajas[i][1].start for i in g), max(cajas[i][1].stop for i in g)
+
+    # si hay más cuerpos que cuadros (una figura partida en dos), se juntan los más cercanos
+    while cuadros and len(grupos) > cuadros:
+        dist = [rango(grupos[k + 1])[0] - rango(grupos[k])[1] for k in range(len(grupos) - 1)]
+        k = int(np.argmin(dist))
+        grupos[k:k + 2] = [grupos[k] + grupos[k + 1]]
+    # los pedacitos (puños, pelo, polvo) van con la figura más cercana
+    for i in range(n):
+        if i in grandes or areas[i] < 6:
+            continue
+        cx = (cajas[i][1].start + cajas[i][1].stop) / 2
+        mejor = min(range(len(grupos)), key=lambda k: max(0, rango(grupos[k])[0] - cx, cx - rango(grupos[k])[1]))
+        grupos[mejor].append(i)
     out = []
-    for a, b in segs:
-        a, b = max(0, a - 3), min(rgb.shape[1], b + 3)
-        sub = rgb[y0:y1, a:b].copy()
-        f, _ = mascara(sub)
-        alfa = (~f).astype(np.uint8) * 255   # lo oscuro (pantalón, casco) es figura: solo se saca el verde
-        # saca el reflejo verde de los bordes
-        r, g, bb = sub[..., 0], sub[..., 1], sub[..., 2]
+    for g in grupos:
+        x0, x1 = rango(g)
+        ys0 = min(cajas[i][0].start for i in g)
+        ys1 = max(cajas[i][0].stop for i in g)
+        sub = banda[ys0:ys1, x0:x1].copy()
+        mio = np.isin(etiquetas[ys0:ys1, x0:x1], [i + 1 for i in g])
+        r, gg, bb = sub[..., 0], sub[..., 1], sub[..., 2]
         # partes teñidas de verde por el fondo (guantes, puños, zapatillas): piel vuelve a piel, lo claro a gris
-        tenido = (g > np.maximum(r, bb) + 15) & (g > 90)
+        tenido = (gg > np.maximum(r, bb) + 15) & (gg > 90) & (not SIN_TENIDO)
         piel = tenido & (r > bb + 25)
         gris = tenido & ~piel
-        claro = (np.maximum(r, bb) * 0.3 + g * 0.7).astype(int)
+        claro = (np.maximum(r, bb) * 0.3 + gg * 0.7).astype(int)
         sub[..., 1] = np.where(piel, (r * 0.72).astype(int), sub[..., 1])
         sub[..., 2] = np.where(piel, (r * 0.5).astype(int), sub[..., 2])
         for c in range(3):
             sub[..., c] = np.where(gris, np.minimum(255, claro + 10), sub[..., c])
-        g = sub[..., 1]
-        g2 = np.minimum(g, np.maximum(sub[..., 0], sub[..., 2]) + 3)
-        sub[..., 1] = g2
-        img = np.dstack([sub.astype(np.uint8), alfa])
-        im = Image.fromarray(img, 'RGBA')
-        im = im.crop(im.getbbox())
-        out.append(im)
+        if not SIN_TENIDO:
+            sub[..., 1] = np.minimum(sub[..., 1], np.maximum(sub[..., 0], sub[..., 2]) + 3)
+        alfa = mio.astype(np.uint8) * 255
+        im = Image.fromarray(np.dstack([sub.astype(np.uint8), alfa]), 'RGBA')
+        out.append(im.crop(im.getbbox()))
     return out
 
 
@@ -100,6 +111,10 @@ def casco_x(im):
 
 
 def main():
+    global SOLO_CROMA, SIN_TENIDO
+    if '--ropa-verde' in sys.argv:
+        SOLO_CROMA = SIN_TENIDO = True
+        sys.argv.remove('--ropa-verde')
     luchador, hoja = sys.argv[1], sys.argv[2]
     pedidos = [p.split(':') for p in sys.argv[3:] if not p.startswith('--escala=')]
     forzada = [float(p.split('=')[1]) for p in sys.argv[3:] if p.startswith('--escala=')]
