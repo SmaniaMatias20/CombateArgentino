@@ -14,14 +14,20 @@ Para generar las versiones para compartir (web para itch.io y Windows) mirá [do
 
 ## Qué tiene
 
-- **30 luchadores** con tamaño, vida, velocidad, objeto lanzable, frases y final propios.
-- **19 escenarios** de todo el país, más uno secreto, con **clima según la región**: lluvia, tormenta, llovizna, nieve, ventisca, granizo y viento.
-- **Modos:** La Torre (8 pisos con jefe final y dificultad creciente), Contra la PC, Versus para 2 jugadores (mismo teclado o dos joysticks) y Práctica.
-- **Pelea:** golpe, patada, especial, bloqueo, salto, objeto lanzable, **combos** encadenados y **barra de súper**.
-- **IA** con estilos (agresivo, tanque, tirador, equilibrado) que castiga errores, salta objetos y usa combos y súper.
-- **Efectos:** chispas por tipo de golpe, congelado al impactar, sacudida de cámara, polvo al saltar y caer.
-- **Frases** en globos de historieta antes de pelear y al ganar.
-- **Progreso guardado:** torres ganadas, trajes alternativos y escenario secreto. **Opciones** guardadas y **teclas configurables**.
+- **30 luchadores** con tamaño, vida, velocidad, objeto lanzable, especial propio, frases y final propios.
+- **43 escenarios** de todas las provincias y lugares históricos (Congreso, Cabildo, Recoleta, Teatro Colón, Luján, Malvinas…), más uno secreto (Obelisco de noche), con **clima según la región**: lluvia, tormenta, llovizna, nieve, ventisca, granizo y viento.
+- **Modos:**
+  - **La Torre:** 11 pisos (10 rivales y el jefe) sobre el Obelisco, dificultad creciente y 3 vidas.
+  - **Torneo:** 6 regiones del país con 5 peleas cada una; copas de bronce, plata y oro según las derrotas. Con las 6 se destraba la Copa Nacional.
+  - **Supervivencia:** rivales sin fin con una sola barra de vida; récord guardado.
+  - **Contra la PC**, **Versus** para 2 jugadores (mismo teclado o dos joysticks), **Práctica** y **Tutorial**.
+  - **Vitrina** con copas, torres ganadas y desbloqueos.
+- **Pelea:** golpe, patada, especial propio, bloqueo, salto, objeto lanzable, agarre, **barrida**, **pique** (doble toque), **contragolpe**, **guardia que se rompe**, **combos** encadenados, derribos, escape del rincón y **barra de súper**.
+- **Reglas tipo Street Fighter:** empates y doble K.O. suman un round a cada uno; cubrirse nunca te deja K.O.
+- **IA** con estilos (agresivo, tanque, tirador, equilibrado) que castiga errores, salta objetos, usa combos, barridas, piques, agarres y súper.
+- **Efectos:** chispas pixeladas por tipo de golpe, congelado al impactar, sacudida de cámara, polvo al saltar y caer.
+- **Frases** en globos de historieta antes de pelear y al ganar; **estadísticas** al final de cada combate.
+- **Progreso guardado:** torres ganadas, copas, récord de supervivencia, trajes alternativos y escenario secreto. **Opciones** guardadas y **teclas configurables**. Botones **táctiles** para celular.
 - **Pausa** con reintentar, ver controles y salir.
 
 ## Controles (de fábrica; se cambian en Opciones > Controles)
@@ -40,6 +46,14 @@ Para generar las versiones para compartir (web para itch.io y Windows) mirá [do
 
 Para cubrirse: agacharse o caminar hacia atrás. Combo: si el golpe conecta, seguí con patada y después especial.
 
+| Movimiento | Cómo |
+|---|---|
+| Agarre | Golpe + patada juntos, pegado al rival (no se bloquea) |
+| Barrida | Agachado + patada (solo se para agachado, derriba) |
+| Pique | Doble toque hacia el rival |
+| Saltito atrás | Doble toque hacia atrás (esquiva un instante) |
+| Contragolpe | Pegar mientras el rival arranca su golpe (+30 % de daño) |
+
 ## Documentación
 
 | Documento | Qué cuenta |
@@ -54,10 +68,14 @@ Para cubrirse: agacharse o caminar hacia atrás. Combo: si el golpe conecta, seg
 ## Estructura de carpetas
 
 ```
-autoload/partida.gd        estado global: modo, selección, torre, opciones, progreso, teclas
+autoload/partida.gd        estado global: modo, selección, torre, torneo, supervivencia, opciones, progreso, teclas
+autoload/tactil.gd         botones táctiles
 scenes/menu/               menú principal
 scenes/select/             selección de luchadores y escenario
-scenes/torre/              pantalla de la torre (pisos, rival que sigue, campeón y final)
+scenes/intro/              pantalla de inicio
+scenes/torre/              pantalla de la torre (pisos sobre el Obelisco, vidas, campeón y final)
+scenes/torneo/             elección de región del torneo y vitrina de copas
+scenes/ui/estilo.gd        estilo común de menús (paneles, botones, cintas, copas)
 scenes/opciones/           opciones y configuración de teclas
 scenes/fight/              la pelea: fight_scene, HUD, pausa, clima, globos, objetos lanzados, escenarios
 scenes/fighters/           un .tscn por luchador; base/ tiene el luchador genérico (base_fighter.gd)
@@ -70,6 +88,7 @@ assets/ui/hud/             barra de vida, reloj y retratos
 assets/fonts/              tipografía DejaVu Sans Bold (licencia libre, ver DejaVu-LICENCIA.txt)
 data/frases.json           frases de presentación y victoria
 data/finales.json          finales de la torre
+data/especiales.json       especial propio de cada luchador
 tools/                     scripts de Python para importar y procesar gráficos
 ```
 
