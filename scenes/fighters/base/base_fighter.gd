@@ -89,6 +89,10 @@ func _ready():
 	sprite.animation_finished.connect(_on_animation_finished)
 	escala_base = sprite.scale
 	cargar_especial()
+	# los luchadores no chocan entre sí como cuerpos físicos (capa 2, solo ven el escenario en la capa 1):
+	# el empuje entre los dos lo maneja la pelea, y así en el aire se puede pasar por encima del rival.
+	collision_layer = 2
+	collision_mask = 1
 	if collision_standard and collision_standard.shape is RectangleShape2D:
 		altura = collision_standard.shape.size.y
 	inclinar_en_aire = sprite.sprite_frames.has_animation("jump") and sprite.sprite_frames.get_frame_count("jump") <= 1
@@ -110,6 +114,7 @@ func _physics_process(delta):
 			health_changed.emit(current_health, max_health)
 
 	invencible = maxf(0, invencible - delta)
+	escape_espera = maxf(0, escape_espera - delta)
 	if is_ko or derribado:
 		velocity.x = move_toward(velocity.x, 0, 900 * delta)
 		move_and_slide()
@@ -321,6 +326,10 @@ func ai_input(delta: float) -> Dictionary:
 			"guard": return {crouch = true}
 			"retreat": return {direction = -toward}
 
+	# acorralada contra la pared: a veces salta por encima para salir
+	if arrinconado() and dist < 140 and is_on_floor() and ai_wait <= 0 and randf() < lerpf(0.02, 0.08, d):
+		ai_wait = 0.6
+		return {direction = toward, jump = true}
 	# el rival está en el piso: esperar a que se levante
 	if opponent.derribado:
 		return {}
@@ -777,6 +786,11 @@ var practica_espera_golpe := 0.0
 # ---------- derribos, agarre y margen de entrada ----------
 ## En el piso después de un derribo (no puede hacer nada ni recibir golpes).
 var derribado := false
+## Escape del rincón (ver take_hit): empuje al atacante y espera entre usos.
+const ESCAPE_EMPUJE := 520.0
+const ESCAPE_ESPERA := 1.5
+const BORDE_X := 470.0          # a partir de acá se considera "contra la pared"
+var escape_espera := 0.0
 ## Segundos de protección al levantarse (los golpes no le entran).
 var invencible := 0.0
 const DERRIBO_PISO := 0.6        # segundos tirado en el piso
@@ -902,6 +916,13 @@ func take_hit(damage: int, from_dir: float, golpe := "attack", aereo := false):
 			damage = maxi(1, roundi(damage * maxf(COMBO_MIN, 1.0 - COMBO_BAJA * (combo_recibido - 1))))
 	if blocked:
 		damage = maxi(1, roundi(damage * (SUPER_BLOQUEO if golpe == "super" else BLOCK_FACTOR)))
+		# escape del rincón: cubrirse contra la pared empuja al atacante hacia atrás
+		if arrinconado() and escape_espera <= 0 and opponent and not opponent.is_ko:
+			escape_espera = ESCAPE_ESPERA
+			opponent.velocity.x = signf(opponent.global_position.x - global_position.x) * ESCAPE_EMPUJE
+			opponent.is_attacking = false
+			opponent.stun = maxf(opponent.stun, 0.25)
+			flash(Color(0.7, 0.95, 1.0))
 	cargar_super(damage * 0.8 + (2.0 if blocked else 0.0))   # recibir también carga, un poco menos
 	en_super = false
 	current_health = maxi(1 if practica_vida else 0, current_health - damage)
@@ -996,6 +1017,9 @@ func celebrate():
 	can_act = false
 	if sprite.sprite_frames.has_animation("special"):
 		sprite.play("special")
+
+func arrinconado() -> bool:
+	return is_on_wall() or absf(global_position.x) > BORDE_X
 
 func update_facing(enemy_position):
 	if is_attacking or is_crouching or is_ko or stun > 0:

@@ -207,3 +207,8 @@ Cada copa se acumula y sube de nivel: **bronce** al ganarla, **plata** al ganarl
 **VITRINA** (menú) muestra las copas con su nivel, cuántas veces se ganó cada una y con qué luchadores, más las torres ganadas y los desbloqueos. Todo se guarda con el progreso.
 
 Las copas se dibujan por código hasta que haya imágenes: poniendo `assets/ui/copas/<region>.png` (en dorado, con `nacional.png` para la Nacional) se usan solas y se tiñen de bronce, plata o gris según el nivel.
+
+## Salir del rincón
+
+- **Saltar por encima:** los luchadores no chocan en el aire, así que se puede pasar por arriba del rival y caer del otro lado (los dos se dan vuelta solos). En el piso se empujan para no superponerse (`_physics_process` de `fight_scene.gd`). La IA también lo usa cuando la acorralan.
+- **Escape:** cubrirse contra la pared empuja al atacante hacia atrás (`ESCAPE_EMPUJE`, una vez cada 1,5 s).

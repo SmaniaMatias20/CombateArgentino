@@ -116,6 +116,34 @@ func _ready():
 	enemy.knocked_out.connect(on_ko)
 	start_round()
 
+## Empuje entre luchadores: si están los dos en el piso y se pisan, se separan.
+## En el aire no hay empuje, así se puede saltar por encima del rival; al caer encima, se lo corre del lado que quedó.
+const SEPARACION := 70.0
+func _physics_process(_delta):
+	if player == null or enemy == null or player.is_ko or enemy.is_ko:
+		return
+	var dx: float = enemy.global_position.x - player.global_position.x
+	var alto: float = absf(enemy.global_position.y - player.global_position.y)
+	if absf(dx) >= SEPARACION or alto > minf(player.altura, enemy.altura) * 0.6:
+		return   # lejos, o uno pasa bien por arriba del otro
+	var lado := signf(dx) if dx != 0 else (1.0 if player.global_position.x < 0 else -1.0)
+	var falta := (SEPARACION - absf(dx))
+	var pp: bool = player.is_on_floor()
+	var ep: bool = enemy.is_on_floor()
+	if pp and ep:
+		# los dos parados: mitad cada uno (si uno está contra la pared, el otro se corre todo)
+		var p_bloq: bool = player.arrinconado() and signf(player.global_position.x) == -lado
+		var e_bloq: bool = enemy.arrinconado() and signf(enemy.global_position.x) == lado
+		var p_parte := 0.0 if p_bloq else (1.0 if e_bloq else 0.5)
+		player.global_position.x -= lado * falta * p_parte
+		enemy.global_position.x += lado * falta * (1.0 - p_parte)
+	elif not pp and ep and player.velocity.y > 0 and alto < player.altura * 0.35:
+		player.global_position.x -= lado * falta   # el que cae se corre del lado donde está
+	elif not ep and pp and enemy.velocity.y > 0 and alto < enemy.altura * 0.35:
+		enemy.global_position.x += lado * falta
+	for f in [player, enemy]:
+		f.global_position.x = clampf(f.global_position.x, -555.0, 555.0)
+
 func _process(delta):
 	if player == null or enemy == null:
 		return
