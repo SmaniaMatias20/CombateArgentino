@@ -74,7 +74,9 @@ func _unhandled_input(event: InputEvent):
 		cursor = wrapi(cursor + (1 if event.is_action("ui_down") else -1), 0, OPCIONES.size())
 		refresh()
 	elif event.is_action("ui_accept") or (event is InputEventKey and event.keycode == KEY_J):
+		get_viewport().set_input_as_handled()   # antes de cambiar de escena (después ya no hay viewport)
 		elegir()
+		return
 	else:
 		return
 	get_viewport().set_input_as_handled()
