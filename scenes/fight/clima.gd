@@ -25,6 +25,7 @@ const POR_ESCENARIO := {
 	"santiago": [["viento", 0.2]],         # calor seco
 	"catamarca": [["viento", 0.35]],       # seco, con viento
 	"chubut": [["viento", 0.5], ["llovizna", 0.1]],   # viento patagónico
+	"neuquen": [["viento", 0.35], ["nieve", 0.15]],
 	"la_pampa": [["viento", 0.45]],        # llanura ventosa
 	# Córdoba: famosa por el granizo
 	"cordoba": [["granizo", 0.35], ["tormenta", 0.15]],
