@@ -34,6 +34,8 @@ ESCENARIOS = [
     ('retiro', 'Retiro', 'escenario_retiro.png', None),
     ('hospital', 'Hospital', 'escenario_hospital.png', None),
     ('estacion', 'Estacion', 'escenario_estacion.png', None),
+    ('cordoba', 'Cordoba', 'escenario_cordoba.png', None),
+    ('bombonera', 'Bombonera', 'escenario_bombonera.png', None),
 ]
 
 # Collages con el nombre del lugar escrito arriba a la izquierda de cada casillero: (ancho, alto) del cartel.
