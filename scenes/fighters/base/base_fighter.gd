@@ -3,6 +3,8 @@ extends CharacterBody2D
 
 signal health_changed(current: int, maximum: int)
 signal knocked_out
+## Recibió un golpe: dónde conectó, si se cubrió, si fue fuerte (patada/especial) y si lo dejó K.O.
+signal golpeado(punto: Vector2, bloqueado: bool, fuerte: bool, ko: bool)
 
 @export var fighter_name: String = "Base"
 @export var speed: int = 250
@@ -276,6 +278,9 @@ func take_hit(damage: int, from_dir: float):
 	is_attacking = false
 	velocity.x = from_dir * KNOCKBACK * (0.4 if blocked else 1.0)
 	flash(Color(0.6, 0.8, 1) if blocked else Color(1, 0.35, 0.35))
+	# punto de contacto: a la altura del pecho (o de la cabeza si está agachado), del lado del golpe
+	var punto := global_position + Vector2(-from_dir * 28, -70 if is_crouching else -125)
+	golpeado.emit(punto, blocked, damage >= 11, current_health == 0)
 
 	if current_health == 0:
 		knock_out(from_dir)

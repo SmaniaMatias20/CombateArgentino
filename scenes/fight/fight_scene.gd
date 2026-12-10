@@ -11,6 +11,18 @@ extends Node2D
 
 const STAGES_DIR := "res://scenes/fight/stages/"
 const HUD := preload("res://scenes/fight/hud.gd")
+const FX_FUEGO := preload("res://assets/fx/impacto_fuego.png")      # 7 cuadros de 64x64
+const FX_BLOQUEO := preload("res://assets/fx/impacto_bloqueo.png")
+
+# Congelado al conectar un golpe (segundos reales) y sacudida de cámara (píxeles).
+const HITSTOP := {normal = 0.06, fuerte = 0.11, bloqueo = 0.035}
+const SACUDIDA := {normal = 4.0, fuerte = 9.0, bloqueo = 1.5, ko = 16.0}
+const HITSTOP_ESCALA := 0.02
+
+var fx_frames := {}        # "fuego"/"bloqueo" -> SpriteFrames
+var camara: Camera2D
+var sacudida := 0.0        # fuerza actual; baja sola
+var hitstop_hasta := 0     # ms (reloj real) en que termina el congelado
 
 enum Estado { PRESENTACION, PELEA, FIN_ROUND, FIN_COMBATE }
 
@@ -42,6 +54,10 @@ func _ready():
 	hud.set_fighter("cpu", enemy)
 	player.health_changed.connect(func(c, m): hud.set_health("p1", c, m))
 	enemy.health_changed.connect(func(c, m): hud.set_health("cpu", c, m))
+	player.golpeado.connect(on_golpe)
+	enemy.golpeado.connect(on_golpe)
+	camara = stage.get_node_or_null("camera")
+	fx_frames = {fuego = armar_fx(FX_FUEGO), bloqueo = armar_fx(FX_BLOQUEO)}
 	player.knocked_out.connect(on_ko)
 	enemy.knocked_out.connect(on_ko)
 	start_round()
@@ -49,6 +65,7 @@ func _ready():
 func _process(delta):
 	if player == null or enemy == null:
 		return
+	actualizar_impacto(delta)
 	player.update_facing(enemy.global_position)
 	enemy.update_facing(player.global_position)
 
@@ -69,6 +86,58 @@ func _unhandled_input(event):
 			get_tree().change_scene_to_file(Partida.TORRE_SCENE)
 		else:
 			get_tree().reload_current_scene()   # revancha (en la torre: reintentar el mismo piso)
+
+# ---------- impactos ----------
+
+func armar_fx(sheet: Texture2D) -> SpriteFrames:
+	var sf := SpriteFrames.new()
+	sf.set_animation_loop("default", false)
+	sf.set_animation_speed("default", 16)
+	for i in sheet.get_width() / 64:
+		var at := AtlasTexture.new()
+		at.atlas = sheet
+		at.region = Rect2(i * 64, 0, 64, 64)
+		sf.add_frame("default", at)
+	return sf
+
+func on_golpe(punto: Vector2, bloqueado: bool, fuerte: bool, ko: bool):
+	var tipo := "bloqueo" if bloqueado else ("fuerte" if fuerte else "normal")
+	# chispa: fuego si entró, celeste si se cubrió; más grande en golpes fuertes y en el K.O.
+	var fx := AnimatedSprite2D.new()
+	fx.sprite_frames = fx_frames.bloqueo if bloqueado else fx_frames.fuego
+	fx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	fx.global_position = punto
+	fx.z_index = 50
+	var tam := 1.6 if bloqueado else (3.4 if ko else (2.6 if fuerte else 2.0))
+	fx.scale = Vector2(tam, tam)
+	fx.rotation = randi() % 4 * PI / 2     # así no se ve siempre igual
+	fx.flip_h = randf() < 0.5
+	add_child(fx)
+	fx.play()
+	fx.animation_finished.connect(fx.queue_free)
+
+	sacudida = maxf(sacudida, SACUDIDA.ko if ko else SACUDIDA[tipo])
+	if not ko:   # el K.O. ya tiene su cámara lenta
+		congelar(HITSTOP[tipo])
+
+## Frena el juego un instante para que el golpe "pese". Usa tiempo real.
+func congelar(segundos: float):
+	if Engine.time_scale < 1.0 and Engine.time_scale != HITSTOP_ESCALA:
+		return   # hay cámara lenta del K.O.: no la piso
+	Engine.time_scale = HITSTOP_ESCALA
+	hitstop_hasta = maxi(hitstop_hasta, Time.get_ticks_msec() + int(segundos * 1000))
+
+func actualizar_impacto(delta: float):
+	var real := delta / maxf(Engine.time_scale, 0.001)   # segundos reales de este cuadro
+	if Engine.time_scale == HITSTOP_ESCALA and Time.get_ticks_msec() >= hitstop_hasta:
+		Engine.time_scale = 1.0
+	if camara:
+		if sacudida > 0.2:
+			camara.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * sacudida
+			sacudida = move_toward(sacudida, 0, sacudida * 10 * real + 8 * real)
+		else:
+			sacudida = 0
+			camara.offset = Vector2.ZERO
 
 # ---------- rounds ----------
 
@@ -226,3 +295,7 @@ func all_stages() -> Array[PackedScene]:
 		if f.begins_with("stage_") and f.ends_with(".tscn") and f != "stage_base.tscn":
 			out.append(load(STAGES_DIR + f))
 	return out
+
+# Si se sale de la pelea en pleno congelado o cámara lenta, el juego vuelve a velocidad normal.
+func _exit_tree():
+	Engine.time_scale = 1.0
