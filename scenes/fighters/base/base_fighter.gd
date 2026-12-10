@@ -63,6 +63,17 @@ var can_act: bool = false
 var opponent: CharacterBody2D
 
 var stun := 0.0
+var barrida_t := 0.0           # barrida en curso (golpe bajo que se desliza)
+var barrida_pego := false
+var dash_t := 0.0              # pique / saltito para atrás en curso
+var dash_dir := 0.0
+var ultima_dir := 0.0
+var toque_en := {}             # dirección → cuándo se tocó (para el doble toque)
+const BARRIDA_DANO := 9
+const BARRIDA_VEL := 420.0
+const BARRIDA_DURA := 0.32
+const CONTRA_FACTOR := 1.3
+const DOBLE_TOQUE_MS := 260
 var hit_done := false          # el golpe actual ya conectó
 var holding_back := false
 var lanzando := false          # el golpe actual es tirar el objeto, no un golpe cuerpo a cuerpo
@@ -124,6 +135,17 @@ func _physics_process(delta):
 	if embestida_t > 0:
 		seguir_embestida(delta)
 		return
+	if barrida_t > 0 and stun <= 0:
+		seguir_barrida(delta)
+		return
+	barrida_t = 0
+	if dash_t > 0 and stun <= 0:
+		dash_t -= delta
+		move_and_slide()
+		if dash_t <= 0 and is_on_floor():
+			velocity.x = 0
+		return
+	dash_t = 0
 
 	# Aturdido: se lo lleva el empujón y no puede hacer nada
 	if stun > 0:
@@ -139,6 +161,15 @@ func _physics_process(delta):
 	holding_back = direction != 0 and opponent != null and sign(direction) != sign(opponent.global_position.x - global_position.x)
 
 	registrar_apretadas(input)
+	if can_act and is_on_floor() and not is_attacking and detectar_doble_toque(direction):
+		pique(direction)
+		return
+	# barrida: agachado + patada
+	if input.get("crouch", false) and quiere(input, "kick") and is_on_floor() and not is_attacking \
+			and puede_golpear("kick"):
+		usar("kick")
+		barrida()
+		return
 	# Ataque (si el golpe anterior conectó, se puede encadenar: golpe → patada → especial → súper)
 	if (input.get("agarre", false) or golpe_y_patada_juntos()) and puede_agarrar():
 		agarrar()
@@ -364,6 +395,16 @@ func ai_input(delta: float) -> Dictionary:
 	# súper: si la tiene llena y está cerca, la usa (más seguido cuanto más difícil)
 	if puede_super() and dist < SUPER_ALCANCE - 30 and randf() < lerpf(0.01, 0.06, d):
 		return {super_golpe = true}
+
+	# barrida contra el que se cubre parado
+	if opponent.holding_back and not opponent.is_crouching and dist < 150 and ai_wait < 0.3 \
+			and randf() < lerpf(0.02, 0.15, d):
+		ai_wait = randf_range(0.5, 0.9) * ritmo()
+		return {crouch = true, kick = true}
+	# pique para acortar distancia
+	if dist > 380 and is_on_floor() and not is_attacking and randf() < lerpf(0.003, 0.02, d):
+		pique(signf(opponent.global_position.x - global_position.x))
+		return {}
 
 	# castigar: el rival tiró un golpe que no llegó y está terminando el movimiento
 	if opponent.is_attacking and opponent.hit_done and not opponent.lanzando and dist < attack_reach + 30 \
@@ -893,6 +934,7 @@ func _on_frame_changed():
 		dmg = roundi(dmg * lerpf(0.85, 1.25, dificultad))   # la IA difícil pega más fuerte
 	if potenciado > 0 and potencia == "dano":
 		dmg = roundi(dmg * 1.4)
+	dmg = aplicar_contra(dmg)
 	var vida_antes: int = opponent.current_health
 	opponent.take_hit(dmg, facing, golpe, not is_on_floor())
 	conecto = true
@@ -921,7 +963,9 @@ func take_hit(damage: int, from_dir: float, golpe := "attack", aereo := false):
 		golpeado.emit(global_position + Vector2(-from_dir * 28, -altura * 0.58), golpe, true, false)
 		return
 	# el agarre no se bloquea; un golpe que viene de un salto no se para agachado (hay que cubrirse parado)
-	var blocked := is_blocking() and golpe != "agarre" and not (aereo and is_crouching)
+	# la barrida (golpe bajo) solo se para agachado
+	var blocked := is_blocking() and golpe != "agarre" and not (aereo and is_crouching) \
+			and not (golpe == "barrida" and not is_crouching)
 	# combo: si todavía estaba aturdido por el golpe anterior, cuenta como golpe seguido
 	if blocked:
 		combo_recibido = 0
@@ -955,7 +999,7 @@ func take_hit(damage: int, from_dir: float, golpe := "attack", aereo := false):
 	golpeado.emit(punto, golpe, blocked, current_health == 0)
 
 	# derriba: el agarre, la súper, el especial que cierra un combo y el tercer golpe seguido
-	var derriba := not blocked and (golpe in ["agarre", "super"] or combo_recibido >= 3 or (golpe == "special" and combo_recibido >= 2))
+	var derriba := not blocked and (golpe in ["agarre", "super", "barrida"] or combo_recibido >= 3 or (golpe == "special" and combo_recibido >= 2))
 	if current_health == 0:
 		knock_out(from_dir)
 	elif derriba:
@@ -1067,3 +1111,87 @@ func set_collision_crouch():
 	collision_crouch.set_deferred("disabled", false)
 	if collision_standard:
 		collision_standard.set_deferred("disabled", true)
+
+
+# ---------- Barrida, contragolpe y pique ----------
+
+## Golpe bajo: se tira deslizándose; solo se bloquea agachado y derriba.
+func barrida():
+	is_attacking = true
+	hit_done = true          # no pasa por el golpe normal de la animación
+	barrida_t = BARRIDA_DURA
+	barrida_pego = false
+	is_crouching = true
+	set_collision_crouch()
+	var facing := -1.0 if sprite.flip_h else 1.0
+	velocity.x = facing * BARRIDA_VEL
+	if sprite.sprite_frames.has_animation("crouch"):
+		sprite.play("crouch")
+		sprite.frame = sprite.sprite_frames.get_frame_count("crouch") - 1
+		sprite.pause()
+	salto.emit(global_position)   # polvareda
+
+func seguir_barrida(delta: float):
+	barrida_t -= delta
+	velocity.x = move_toward(velocity.x, 0, 900 * delta)
+	move_and_slide()
+	if not barrida_pego and barrida_t < BARRIDA_DURA - 0.08 and opponent and not opponent.is_ko:
+		var facing := -1.0 if sprite.flip_h else 1.0
+		var dx := opponent.global_position.x - global_position.x
+		if absf(dx) < 140 and (signf(dx) == facing or absf(dx) < 20) and opponent.is_on_floor():
+			barrida_pego = true
+			var dmg := BARRIDA_DANO
+			if not is_player:
+				dmg = roundi(dmg * lerpf(0.85, 1.25, dificultad))
+			if potenciado > 0 and potencia == "dano":
+				dmg = roundi(dmg * 1.4)
+			dmg = aplicar_contra(dmg)
+			var vida_antes: int = opponent.current_health
+			opponent.take_hit(dmg, facing, "barrida", false)
+			conecto = true
+			cargar_super((vida_antes - opponent.current_health) * 1.2 + 1)
+	if barrida_t <= 0:
+		barrida_t = 0
+		is_attacking = false
+		velocity.x = 0
+		sprite.play()
+
+## Contragolpe: si el rival estaba arrancando su golpe, entra más fuerte.
+func aplicar_contra(dmg: int) -> int:
+	if opponent and opponent.is_attacking and not opponent.hit_done and not opponent.derribado:
+		especial_usado.emit("¡CONTRA!", "contragolpe")
+		return roundi(dmg * CONTRA_FACTOR)
+	return dmg
+
+## Doble toque de una dirección (soltar y volver a apretar rápido).
+func detectar_doble_toque(direction: float) -> bool:
+	var d := signf(direction)
+	var nuevo := d != 0 and d != ultima_dir
+	ultima_dir = d
+	if not nuevo:
+		return false
+	var ahora := Time.get_ticks_msec()
+	var antes_t: int = toque_en.get(d, -100000)
+	toque_en[d] = ahora
+	if ahora - antes_t < DOBLE_TOQUE_MS:
+		toque_en[d] = -100000
+		return true
+	return false
+
+## Pique para adelante, o saltito para atrás que esquiva.
+func pique(direction: float):
+	var hacia_rival := opponent != null and signf(direction) == signf(opponent.global_position.x - global_position.x)
+	dash_dir = signf(direction)
+	if hacia_rival:
+		dash_t = 0.2
+		velocity.x = dash_dir * 680
+		if sprite.sprite_frames.has_animation("walk"):
+			sprite.play("walk", 2.0)
+	else:
+		dash_t = 0.3
+		velocity.x = dash_dir * 520
+		velocity.y = jump_force * 0.35
+		invencible = maxf(invencible, 0.2)
+		if sprite.sprite_frames.has_animation("jump"):
+			sprite.play("jump")
+	salto.emit(global_position)

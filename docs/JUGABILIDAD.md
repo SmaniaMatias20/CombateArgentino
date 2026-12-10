@@ -18,6 +18,12 @@ Esos son los valores por defecto. Cada luchador puede cambiarlos en su `.tscn` (
 - **Golpes desde un salto:** no se pueden bloquear agachado; hay que cubrirse parado (caminando hacia atrás). Así el salto rompe la defensa del que se queda agachado.
 - **Margen de entrada:** cada tecla se recuerda 0,15 s (`MARGEN_MS`): si la apretás un poquito antes de tiempo, el golpe sale igual. Hace mucho más fáciles los combos.
 
+## Barrida, contragolpe y pique
+
+- **Barrida** (agachado + patada): se desliza hacia adelante ~0,3 s, pega 9 (`BARRIDA_DANO`) a un rival en el piso a menos de 140 px y lo derriba. Solo se bloquea agachado. La IA la usa contra el que se cubre parado.
+- **Contragolpe**: si el golpe entra mientras el rival arranca el suyo (atacando y sin haber conectado), hace ×1,3 (`CONTRA_FACTOR`) y aparece «¡CONTRA!».
+- **Pique**: doble toque (menos de 260 ms, `DOBLE_TOQUE_MS`) hacia el rival = corrida corta rápida; hacia atrás = saltito con 0,2 s de invencibilidad. La IA pica para acortar distancia.
+
 ## Agarre
 
 **Golpe + patada juntos** (apretados con menos de 0,13 s de diferencia), pegado al rival (100 px). **No se puede bloquear**: saca 14 y lo derriba. Si el rival no está cerca, es un manotazo al aire que te deja expuesto. La IA lo usa contra quien se encierra cubriéndose. En pantalla táctil: apretar GOLPE y PATADA a la vez.

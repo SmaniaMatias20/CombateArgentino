@@ -50,7 +50,7 @@ func _init():
 		fs.frases = {}
 		fs.player.is_player = false
 		fs.player.dificultad = randf_range(0.2, 1.0)
-		var limite := 60 * (60 if modo == P.Modo.PRACTICA else 260)   # práctica: 60 s; el resto: hasta 260 s
+		var limite := 60 * (60 if modo == P.Modo.PRACTICA else 400)   # práctica: 60 s; el resto: hasta 400 s (3 rounds largos + desempate)
 		if modo == P.Modo.PRACTICA:
 			fs.enemy.modo_practica = ""
 		var quieto := {}
