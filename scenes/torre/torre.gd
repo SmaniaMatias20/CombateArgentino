@@ -42,9 +42,13 @@ func _ready():
 	cartel.size = Vector2(250 if not campeon else 268, 50)
 	cartel.add_theme_stylebox_override("panel", Estilo.caja(Estilo.AZUL, ORO, 4, 12))
 	add_child(cartel)
-	cartel.add_child(Estilo.etiqueta("♛  ¡CAMPEÓN!" if campeon else "♛  LA TORRE", 26, Vector2.ZERO, cartel.size, Estilo.ORO))
+	var titulo_txt := "♛  LA TORRE"
+	if Partida.torneo != "":
+		titulo_txt = "♚  " + Partida.nombre_torneo()
+		cartel.size.x = 330
+	cartel.add_child(Estilo.etiqueta("♛  ¡CAMPEÓN!" if campeon else titulo_txt, 22 if Partida.torneo != "" else 26, Vector2.ZERO, cartel.size, Estilo.ORO))
 	if campeon:
-		var nuevos: Array = Partida.marcar_torre(todos[Partida.torre_jugador].id)
+		var nuevos: Array = Partida.marcar_copa(todos[Partida.torre_jugador].id) if Partida.torneo != "" else Partida.marcar_torre(todos[Partida.torre_jugador].id)
 		if not nuevos.is_empty():
 			var d := label("¡DESTRABASTE!  " + "   ·   ".join(nuevos), 18, Vector2(0, 600), Vector2(1152, 22))
 			d.modulate = Color("6fdc6f")
@@ -126,6 +130,9 @@ func mostrar_final(f: Dictionary):
 
 ## Rectángulo en pantalla del casillero del piso i (0 = abajo). El Obelisco se angosta hacia arriba.
 func casillero(i: int) -> Rect2:
+	# el jefe (o campeón del torneo) siempre va en el casillero rojo de arriba
+	if i == Partida.torre_rivales.size() - 1:
+		i = CASILLEROS.size() - 1
 	var c: Array = CASILLEROS[mini(i, CASILLEROS.size() - 1)]
 	var y0: float = c[0]
 	var y1: float = c[1]
@@ -166,7 +173,7 @@ func piso(i: int) -> Panel:
 	p.add_child(cara)
 	var texto: String = f.name.to_upper()
 	if jefe:
-		texto = "JEFE: " + texto
+		texto = ("CAMPEÓN: " if Partida.torneo != "" else "JEFE: ") + texto
 	var nom := label(texto, 14 if not jefe else 12, Vector2(PISO_H * 1.2 + 8, 0), Vector2(PISO_W - PISO_H * 1.2 - 12, PISO_H))
 	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	nom.clip_text = true
@@ -230,7 +237,7 @@ func _unhandled_input(event: InputEvent):
 	if event.is_action("ui_accept") or (event is InputEventKey and event.keycode == KEY_J):
 		get_viewport().set_input_as_handled()
 		if campeon:
-			get_tree().change_scene_to_file(Partida.MENU_SCENE)
+			get_tree().change_scene_to_file(Partida.VITRINA_SCENE if Partida.torneo != "" else Partida.MENU_SCENE)
 		else:
 			Partida.preparar_piso()
 			get_tree().change_scene_to_file(Partida.FIGHT_SCENE)

@@ -173,3 +173,42 @@ static func chapita(texto: String, color := VERDE) -> Panel:
 	l.size = p.size
 	p.add_child(l)
 	return p
+
+## Colores de cada nivel de copa (0 = todavía no ganada).
+const METAL := [Color(0.25, 0.27, 0.35), Color("c97a3d"), Color("cfd6df"), Color("f5c518")]
+
+## Copa. Si hay imagen en assets/ui/copas/<region>.png (dorada), se tiñe del metal del nivel;
+## si no, se dibuja una copa provisoria con polígonos.
+static func copa(padre: Node, centro: Vector2, region: String, nivel: int, tam := 1.0) -> Node2D:
+	var n := Node2D.new()
+	n.position = centro
+	n.scale = Vector2(tam, tam)
+	padre.add_child(n)
+	var ruta := "res://assets/ui/copas/%s.png" % region
+	if ResourceLoader.exists(ruta):
+		var s := Sprite2D.new()
+		s.texture = load(ruta)
+		s.scale = Vector2.ONE * (110.0 / maxf(s.texture.get_width(), s.texture.get_height()))
+		if nivel == 0:
+			s.modulate = Color(0.2, 0.2, 0.28, 0.9)     # silueta: todavía no ganada
+		elif nivel == 1:
+			s.modulate = Color(1.0, 0.62, 0.4)          # bronce
+		elif nivel == 2:
+			s.modulate = Color(0.85, 0.9, 1.0)          # plata (sobre dorado queda claro)
+			s.self_modulate = Color(0.92, 0.95, 1.0)
+		n.add_child(s)
+		return n
+	var c: Color = METAL[nivel]
+	var osc := c.darkened(0.35)
+	var pol := func(pts: Array, col: Color):
+		var p := Polygon2D.new()
+		p.polygon = PackedVector2Array(pts)
+		p.color = col
+		n.add_child(p)
+	pol.call([Vector2(-30, 40), Vector2(30, 40), Vector2(24, 30), Vector2(-24, 30)], osc)          # base
+	pol.call([Vector2(-6, 30), Vector2(6, 30), Vector2(4, 10), Vector2(-4, 10)], osc)              # tallo
+	pol.call([Vector2(-34, -40), Vector2(34, -40), Vector2(26, -6), Vector2(0, 12), Vector2(-26, -6)], c)  # cuenco
+	pol.call([Vector2(-34, -36), Vector2(-48, -30), Vector2(-44, -14), Vector2(-28, -10), Vector2(-30, -16), Vector2(-40, -18), Vector2(-42, -28), Vector2(-32, -30)], c)
+	pol.call([Vector2(34, -36), Vector2(48, -30), Vector2(44, -14), Vector2(28, -10), Vector2(30, -16), Vector2(40, -18), Vector2(42, -28), Vector2(32, -30)], c)
+	pol.call([Vector2(-22, -36), Vector2(-14, -36), Vector2(-16, -12), Vector2(-22, -16)], c.lightened(0.35))   # brillo
+	return n

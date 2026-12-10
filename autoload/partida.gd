@@ -95,6 +95,7 @@ func cargar():
 	for k in opciones:
 		opciones[k] = cf.get_value("opciones", k, opciones[k])
 	torres_ganadas = cf.get_value("progreso", "torres_ganadas", [])
+	copas = cf.get_value("progreso", "copas", {})
 	for e in ESQUEMAS:
 		var guardadas: Dictionary = cf.get_value("teclas", e, {})
 		for a in ACCIONES:
@@ -106,6 +107,7 @@ func guardar():
 	for k in opciones:
 		cf.set_value("opciones", k, opciones[k])
 	cf.set_value("progreso", "torres_ganadas", torres_ganadas)
+	cf.set_value("progreso", "copas", copas)
 	for e in ESQUEMAS:
 		cf.set_value("teclas", e, teclas[e])
 	cf.save(ARCHIVO)
@@ -122,8 +124,9 @@ func tiempo_round() -> int:
 func rounds_para_ganar() -> int:
 	return ROUNDS[opciones.rounds]
 
+## El traje alternativo se destraba ganando la torre con ese luchador (o para todos, con la Copa Nacional).
 func gano_torre(id: String) -> bool:
-	return id in torres_ganadas
+	return id in torres_ganadas or traje_dorado()
 
 func secreto_destrabado() -> bool:
 	return torres_ganadas.size() >= TORRES_PARA_SECRETO
@@ -143,10 +146,128 @@ func marcar_torre(id: String) -> Array:
 
 func borrar_progreso():
 	torres_ganadas = []
+	copas = {}
 	guardar()
 const TORRE_SCENE := "res://scenes/torre/torre.tscn"
+const REGIONES_SCENE := "res://scenes/torneo/regiones.tscn"
+const VITRINA_SCENE := "res://scenes/torneo/vitrina.tscn"
+
+# ---------- torneo por región ----------
+## Cada región: nombre, copa, escenarios y luchadores "locales" (salen primero como rivales).
+const REGIONES := {
+	buenos_aires = {nombre = "Buenos Aires", copa = "Copa del Obelisco",
+		escenarios = ["obelisco", "caminito", "casa_rosada", "bombonera", "villa_31", "retiro", "cabildo", "congreso",
+			"recoleta", "colon", "cedron", "lujan", "la_plata", "mar_del_plata", "playa_bristol"],
+		locales = ["hincha", "colectivero", "taxista", "trapito", "kiosquero", "patovica", "politico", "garca", "delivery", "tio_borracho"]},
+	noroeste = {nombre = "Noroeste", copa = "Copa de los Cerros de Colores",
+		escenarios = ["salta", "polvorilla", "purmamarca", "humahuaca", "tucuman", "catamarca", "santiago"],
+		locales = ["bruja", "tarotista", "gaucho", "cumbiera", "maestra"]},
+	noreste = {nombre = "Noreste", copa = "Copa de las Cataratas",
+		escenarios = ["iguazu", "corrientes", "chaco", "formosa"],
+		locales = ["cumbiera", "guardavidas", "bruja", "enfermera"]},
+	centro = {nombre = "Centro y Litoral", copa = "Copa de la Pampa Gringa",
+		escenarios = ["cordoba", "rosario", "entre_rios", "la_pampa"],
+		locales = ["gaucho", "parrillero", "rockero", "mecanico", "cumbiera"]},
+	cuyo = {nombre = "Cuyo", copa = "Copa del Aconcagua",
+		escenarios = ["mendoza", "san_juan", "san_luis", "talampaya"],
+		locales = ["parrillero", "gaucho", "mecanico", "plomero"]},
+	patagonia = {nombre = "Patagonia", copa = "Copa del Fin del Mundo",
+		escenarios = ["bariloche", "neuquen", "chubut", "perito_moreno", "ushuaia"],
+		locales = ["guardavidas", "gendarme", "gordo_compu", "enfermera"]},
+}
+const ORDEN_REGIONES := ["buenos_aires", "noroeste", "noreste", "centro", "cuyo", "patagonia"]
+const PELEAS_TORNEO := 5
+const NIVELES := ["", "BRONCE", "PLATA", "ORO"]
+
+## Torneo en curso: "" (es la torre normal), una región o "nacional". Usa el mismo recorrido que la torre.
+var torneo := ""
+var torneo_derrotas := 0
+## Progreso: región -> {nivel 0..3, veces, luchadores[]}. "nacional" -> igual.
+var copas := {}
+
+func copa(region: String) -> Dictionary:
+	return copas.get(region, {nivel = 0, veces = 0, luchadores = []})
+
+func nacional_destrabada() -> bool:
+	for r in ORDEN_REGIONES:
+		if copa(r).nivel < 1:
+			return false
+	return true
+
+func nombre_torneo() -> String:
+	if torneo == "nacional":
+		return "COPA NACIONAL"
+	return REGIONES[torneo].nombre.to_upper() if REGIONES.has(torneo) else ""
+
+## Arma un torneo: 5 rivales (los locales primero) en escenarios de la región. El último es el campeón regional.
+## La Copa Nacional: rivales de todo el país, y la final en las Malvinas.
+func nuevo_torneo(jugador: int, region: String):
+	var todos := fighters()
+	var ids := todos.map(func(f): return f.id)
+	torneo = region
+	torneo_derrotas = 0
+	torre_jugador = jugador
+	var locales: Array = REGIONES[region].locales.duplicate() if REGIONES.has(region) else []
+	locales.shuffle()
+	var rivales := []
+	for l in locales:
+		var i := ids.find(l)
+		if i >= 0 and i != jugador and rivales.size() < PELEAS_TORNEO:
+			rivales.append(i)
+	var otros := range(todos.size()).filter(func(i): return i != jugador and not i in rivales)
+	otros.shuffle()
+	while rivales.size() < PELEAS_TORNEO and not otros.is_empty():
+		rivales.append(otros.pop_back())
+	rivales.shuffle()
+	torre_rivales = rivales
+	# escenarios de la región (repetidos si hay menos de 5)
+	var pool: Array = []
+	if REGIONES.has(region):
+		pool = REGIONES[region].escenarios.duplicate()
+	else:
+		for r in ORDEN_REGIONES:
+			pool.append(REGIONES[r].escenarios.pick_random())
+	pool = pool.filter(func(e): return ResourceLoader.exists("res://scenes/fight/stages/stage_%s.tscn" % e))
+	pool.shuffle()
+	torre_escenarios = []
+	for i in rivales.size():
+		torre_escenarios.append(load("res://scenes/fight/stages/stage_%s.tscn" % pool[i % pool.size()]))
+	if region == "nacional":
+		torre_escenarios[-1] = load("res://scenes/fight/stages/stage_%s.tscn" % ESCENARIO_FINAL)
+	torre_piso = 0
+	torre_recien_ganado = false
+
+## Anota el torneo ganado y sube la copa de nivel. Devuelve lo nuevo para mostrar.
+func marcar_copa(luchador: String) -> Array:
+	var c := copa(torneo).duplicate(true)
+	var antes: int = c.nivel
+	c.veces += 1
+	if not luchador in c.luchadores:
+		c.luchadores.append(luchador)
+	var nivel := 1
+	if c.luchadores.size() >= 2:
+		nivel = 2
+	if torneo_derrotas == 0 and c.veces >= 2 or torneo_derrotas == 0 and antes >= 2:
+		nivel = 3   # oro: ganarla sin perder ninguna pelea (ya teniendo la de bronce)
+	c.nivel = maxi(antes, nivel)
+	var nac_antes := nacional_destrabada()
+	copas[torneo] = c
+	guardar()
+	var nuevos := []
+	var nombre: String = "Copa Nacional" if torneo == "nacional" else REGIONES[torneo].copa
+	if c.nivel > antes or antes == 0:
+		nuevos.append("%s DE %s" % [nombre.to_upper(), NIVELES[c.nivel]])
+	if nacional_destrabada() and not nac_antes:
+		nuevos.append("COPA NACIONAL")
+	if torneo == "nacional" and antes == 0:
+		nuevos.append("TRAJES ALTERNATIVOS PARA TODOS")
+	return nuevos
+
+func traje_dorado() -> bool:
+	return copa("nacional").nivel >= 1
 
 func nueva_torre(jugador: int):
+	torneo = ""
 	var todos := fighters()
 	var otros := range(todos.size()).filter(func(i): return i != jugador)
 	otros.shuffle()

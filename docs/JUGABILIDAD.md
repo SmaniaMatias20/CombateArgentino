@@ -188,3 +188,22 @@ Cada luchador tiene su especial (botón de especial, K). Mientras se recarga (`e
 Estados visibles: violeta = lento (maldición), dorado = potenciado, celeste = escudo, rosado = esperando para contraatacar.
 
 **Balance con especiales:** dos rondas de simulación (3480 peleas). Se bajaron el escudo, las curas y los robos de vida, se reforzaron la embestida, la patada del Gaucho y la maldición, y "aparecer detrás" ahora pega por la espalda. Quedó entre 25 % y 65 % de victorias (con un margen de ±9 por azar); el Delivery es el más flojo y se le subió la vida.
+
+## Torneo por región y trofeos
+
+Desde el menú, **TORNEO**: se elige una región y un luchador, y se pelean **5 peleas** en escenarios de esa región (`REGIONES` en `autoload/partida.gd`). Los rivales son primero los "locales" de la región; el último es el campeón regional (50 % más de vida). Usa la misma pantalla del Obelisco que la torre, con el campeón en el casillero rojo.
+
+| Región | Copa |
+|---|---|
+| Buenos Aires | Copa del Obelisco |
+| Noroeste | Copa de los Cerros de Colores |
+| Noreste | Copa de las Cataratas |
+| Centro y Litoral | Copa de la Pampa Gringa |
+| Cuyo | Copa del Aconcagua |
+| Patagonia | Copa del Fin del Mundo |
+
+Cada copa se acumula y sube de nivel: **bronce** al ganarla, **plata** al ganarla con un segundo luchador distinto, **oro** al ganarla sin perder ninguna pelea (después de tener la de bronce). Con las 6 regionales se destraba la **Copa Nacional**: rivales de todo el país y la final en las Islas Malvinas; ganarla destraba los trajes alternativos para todos los luchadores.
+
+**VITRINA** (menú) muestra las copas con su nivel, cuántas veces se ganó cada una y con qué luchadores, más las torres ganadas y los desbloqueos. Todo se guarda con el progreso.
+
+Las copas se dibujan por código hasta que haya imágenes: poniendo `assets/ui/copas/<region>.png` (en dorado, con `nacional.png` para la Nacional) se usan solas y se tiñen de bronce, plata o gris según el nivel.

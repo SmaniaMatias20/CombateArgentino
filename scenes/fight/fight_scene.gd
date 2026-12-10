@@ -419,7 +419,10 @@ func start_round():
 		await presentacion()
 	var sub := ""
 	if Partida.modo == Partida.Modo.TORRE and round_num == 1:
-		sub = "JEFE FINAL" if Partida.es_jefe(Partida.torre_piso) else "PISO %d DE %d" % [Partida.torre_piso + 1, Partida.torre_rivales.size()]
+		if Partida.torneo != "":
+			sub = ("FINAL: CAMPEÓN DE " + Partida.nombre_torneo()) if Partida.es_jefe(Partida.torre_piso) else "%s · PELEA %d DE %d" % [Partida.nombre_torneo(), Partida.torre_piso + 1, Partida.torre_rivales.size()]
+		else:
+			sub = "JEFE FINAL" if Partida.es_jefe(Partida.torre_piso) else "PISO %d DE %d" % [Partida.torre_piso + 1, Partida.torre_rivales.size()]
 	hud.show_banner("ROUND FINAL" if final else "ROUND %d" % round_num, sub)
 	await wait(1.4)
 	hud.show_banner("¡PELEEN!", "", Color("f2c418"))
@@ -490,6 +493,7 @@ func end_match():
 				var ultimo := Partida.es_jefe(Partida.torre_piso)
 				hud.show_banner("¡GANASTE!", "ENTER %s   ·   ESC menú" % ("ver el final" if ultimo else "subir al próximo piso"), oro)
 			else:
+				Partida.torneo_derrotas += 1
 				hud.show_banner("PERDISTE", "ENTER reintentar el piso   ·   ESC menú", rojo)
 		_:
 			hud.show_banner("¡GANASTE!" if gano_jugador else "PERDISTE",

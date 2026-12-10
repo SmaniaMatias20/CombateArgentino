@@ -4,10 +4,12 @@ extends Control
 
 const OPCIONES := [
 	{texto = "LA TORRE", icono = "♛", ayuda = "Subí piso por piso venciendo rivales hasta llegar al jefe final."},
+	{texto = "TORNEO", icono = "♚", ayuda = "Ganá la copa de cada región del país. Con las 6, se juega la Copa Nacional."},
 	{texto = "CONTRA LA PC", icono = "☗", ayuda = "Elegí tu luchador, el rival y el escenario. Una pelea suelta."},
 	{texto = "VERSUS", icono = "⚔", ayuda = "Dos jugadores en el mismo teclado o con dos joysticks."},
 	{texto = "PRÁCTICA", icono = "◎", ayuda = "Probá golpes y combos: vida infinita y súper siempre llena."},
 	{texto = "TUTORIAL", icono = "✎", ayuda = "Aprendé a pelear paso a paso: moverse, cubrirse, combos, lanzar y súper."},
+	{texto = "VITRINA", icono = "★", ayuda = "Tus copas, torres ganadas y desbloqueos."},
 	{texto = "OPCIONES", icono = "⚙", ayuda = "Dificultad, tiempo, rounds, pantalla completa, botones táctiles y teclas."},
 	{texto = "SALIR", icono = "↩", ayuda = ""},
 ]
@@ -47,7 +49,7 @@ func _ready():
 	for i in OPCIONES.size():
 		var o: Dictionary = OPCIONES[i]
 		var b := Estilo.boton(o.texto, o.icono, BOTON)
-		b.position = Vector2(820, 150 + i * 56)
+		b.position = Vector2(820, 118 + i * 52)
 		add_child(b)
 		items.append(b)
 		if o.texto == "TUTORIAL" and not Partida.opciones.get("tutorial_visto", false):
@@ -57,7 +59,7 @@ func _ready():
 	var pie := Estilo.etiqueta("↑ ↓ moverse    ENTER / J elegir", 14, Vector2(780, 616), Vector2(370, 24), Color(1, 1, 1, 0.6))
 	add_child(pie)
 	if not Partida.opciones.get("tutorial_visto", false):
-		cursor = 4   # la primera vez, el cursor arranca en el tutorial
+		cursor = 5   # la primera vez, el cursor arranca en el tutorial
 	refresh()
 
 func refresh():
@@ -79,7 +81,15 @@ func _unhandled_input(event: InputEvent):
 
 func elegir():
 	match OPCIONES[cursor].texto:
-		"LA TORRE": Partida.modo = Partida.Modo.TORRE
+		"LA TORRE":
+			Partida.modo = Partida.Modo.TORRE
+			Partida.torneo = ""
+		"TORNEO":
+			get_tree().change_scene_to_file(Partida.REGIONES_SCENE)
+			return
+		"VITRINA":
+			get_tree().change_scene_to_file(Partida.VITRINA_SCENE)
+			return
 		"CONTRA LA PC": Partida.modo = Partida.Modo.CPU
 		"VERSUS": Partida.modo = Partida.Modo.VERSUS
 		"PRÁCTICA": Partida.modo = Partida.Modo.PRACTICA
