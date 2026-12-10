@@ -61,7 +61,7 @@ Valores actuales de cada `scenes/fighters/<id>/<id>.tscn`. La altura sale de `to
 | `hincha` | Pity |
 | `influencer` | Mica |
 | `kiosquero` | Don Tito |
-| `maestra` | Graciela |
+| `maestra` | Agustina |
 | `mago` | Fantasio |
 | `mecanico` | Cacho |
 | `parrillero` | Rulo |
