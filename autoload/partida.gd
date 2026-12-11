@@ -38,18 +38,18 @@ const ROUNDS := [1, 2, 3]                    # rounds para ganar
 const TORRES_PARA_SECRETO := 5
 
 # ---------- teclas ----------
-const ACCIONES := ["izquierda", "derecha", "saltar", "agacharse", "golpe", "patada", "especial", "lanzar", "super_golpe"]
+const ACCIONES := ["izquierda", "derecha", "saltar", "agacharse", "golpe", "patada", "especial", "lanzar", "super_golpe", "burla"]
 const NOMBRE_ACCION := {izquierda = "Izquierda", derecha = "Derecha", saltar = "Saltar", agacharse = "Agacharse / cubrirse",
-	golpe = "Golpe", patada = "Patada", especial = "Especial", lanzar = "Lanzar objeto", super_golpe = "Súper"}
+	golpe = "Golpe", patada = "Patada", especial = "Especial", lanzar = "Lanzar objeto", super_golpe = "Súper", burla = "Burla"}
 const ESQUEMAS := ["solo", "p1", "p2"]
 const NOMBRE_ESQUEMA := {solo = "UN JUGADOR (PC, TORRE, PRÁCTICA)", p1 = "VERSUS: JUGADOR 1", p2 = "VERSUS: JUGADOR 2"}
 const TECLAS_DEFECTO := {
 	solo = {izquierda = KEY_LEFT, derecha = KEY_RIGHT, saltar = KEY_SPACE, agacharse = KEY_SHIFT,
-		golpe = KEY_J, patada = KEY_L, especial = KEY_K, lanzar = KEY_I, super_golpe = KEY_O},
+		golpe = KEY_J, patada = KEY_L, especial = KEY_K, lanzar = KEY_I, super_golpe = KEY_O, burla = KEY_U},
 	p1 = {izquierda = KEY_A, derecha = KEY_D, saltar = KEY_W, agacharse = KEY_S,
-		golpe = KEY_F, patada = KEY_H, especial = KEY_G, lanzar = KEY_R, super_golpe = KEY_E},
+		golpe = KEY_F, patada = KEY_H, especial = KEY_G, lanzar = KEY_R, super_golpe = KEY_E, burla = KEY_T},
 	p2 = {izquierda = KEY_LEFT, derecha = KEY_RIGHT, saltar = KEY_UP, agacharse = KEY_DOWN,
-		golpe = KEY_J, patada = KEY_L, especial = KEY_K, lanzar = KEY_I, super_golpe = KEY_O},
+		golpe = KEY_J, patada = KEY_L, especial = KEY_K, lanzar = KEY_I, super_golpe = KEY_O, burla = KEY_U},
 }
 var teclas := TECLAS_DEFECTO.duplicate(true)
 

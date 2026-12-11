@@ -24,6 +24,10 @@ Esos son los valores por defecto. Cada luchador puede cambiarlos en su `.tscn` (
 - **Contragolpe**: si el golpe entra mientras el rival arranca el suyo (atacando y sin haber conectado), hace ×1,3 (`CONTRA_FACTOR`) y aparece «¡CONTRA!».
 - **Pique**: doble toque (menos de 260 ms, `DOBLE_TOQUE_MS`) hacia el rival = corrida corta rápida; hacia atrás = saltito con 0,2 s de invencibilidad. La IA pica para acortar distancia.
 
+## Burla
+
+Botón propio (U; Versus J1: T; J2: U; joystick: Select; se cambia en Controles). El luchador hace su pose de victoria y dice una burla en globo (`data/burlas.json`: 3 propias por luchador y 10 generales bien argentinas, 70 % propias). Carga 12 de súper (`BURLA_SUPER`) pero durante 0,9 s (`BURLA_DURA`) no se puede cubrir ni moverse, y si le pegan entra ×1,25 (`BURLA_CASTIGO`). Una cada 4 s. La IA se burla a veces cuando el rival está lejos o en el piso.
+
 ## Guardia
 
 Cada golpe parado gasta guardia (`daño × 1,8 + 5` sobre 100, `GUARDIA_MAX`). Tras 1 s sin parar golpes se recarga a 14/s. Si llega a 0: «¡GUARDIA ROTA!», 1,3 s mareado (`GUARDIA_ROTA_STUN`). Se ve como una rayita celeste (roja si queda poca) debajo de la súper.

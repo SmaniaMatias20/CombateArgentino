@@ -19,8 +19,8 @@ func _ready():
 	titulo = Estilo.etiqueta("", 20, Vector2(0, 78), Vector2(1152, 32), Estilo.ORO)
 	add_child(titulo)
 	for i in Partida.ACCIONES.size() + 2:
-		var b := Estilo.boton("", "", Vector2(620, 38), 18)
-		b.position = Vector2(266, 116 + i * 43)
+		var b := Estilo.boton("", "", Vector2(620, 34), 17)
+		b.position = Vector2(266, 114 + i * 39)
 		add_child(b)
 		botones.append(b)
 		filas.append(b.get_node("texto"))

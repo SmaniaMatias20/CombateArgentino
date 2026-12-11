@@ -116,6 +116,8 @@ func _ready():
 	# contador de combo: se muestra del lado del que pega
 	player.golpeado.connect(func(_a, _b, _c, _d): hud.show_combo("cpu", player.combo_recibido))
 	enemy.golpeado.connect(func(_a, _b, _c, _d): hud.show_combo("p1", enemy.combo_recibido))
+	player.burla_dicha.connect(on_burla.bind(player))
+	enemy.burla_dicha.connect(on_burla.bind(enemy))
 	player.especial_usado.connect(on_especial.bind(player))
 	enemy.especial_usado.connect(on_especial.bind(enemy))
 	player.golpeado.connect(on_golpe)
@@ -256,6 +258,17 @@ func decir(f, texto: String, extra := 1.1):
 	saltear = false
 	hablando = false
 	g.cerrar()
+
+## Burla en plena pelea: globo cortito que no frena nada.
+func on_burla(texto: String, f):
+	var g := GLOBO.new(texto)
+	add_child(g)
+	var cam_x: float = camara.global_position.x if camara else 0.0
+	var dur: float = await g.mostrar(f.global_position + Vector2(0, -f.altura - 8), cam_x, 576)
+	await wait(dur + 0.9)
+	if is_instance_valid(g):
+		g.completar()
+		g.cerrar()
 
 ## Antes del primer round: habla uno y le contesta el otro.
 func presentacion():

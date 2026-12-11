@@ -42,6 +42,7 @@ Para generar las versiones para compartir (web para itch.io y Windows) mirá [do
 | Especial | K | G | K | Y |
 | Lanzar objeto | I | R | I | RB |
 | Súper | O | E | O | LB |
+| Burla | U | T | U | Select |
 | Pausa | ESC | ESC | ESC | Start |
 
 Para cubrirse: agacharse o caminar hacia atrás. Combo: si el golpe conecta, seguí con patada y después especial.

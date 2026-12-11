@@ -10,6 +10,7 @@ signal especial_usado(nombre: String, tipo: String)
 ## Cambió la carga de la súper (0 a SUPER_MAX).
 signal super_cambio(valor: float)
 signal guardia_cambio(valor: float)
+signal burla_dicha(texto: String)
 ## Arrancó la súper: la pelea congela todo, oscurece y muestra el cartel.
 signal super_inicio
 signal salto(pos: Vector2)
@@ -82,6 +83,13 @@ var guardia := GUARDIA_MAX
 var guardia_espera := 0.0
 var golpes_tirados := 0      # para las estadísticas del final
 var nombre_pila := ""          # de data/nombres.json (lo pone la pelea)
+const BURLA_DURA := 0.9          # tiempo que queda expuesto (sin poder cubrirse)
+const BURLA_SUPER := 12.0        # cuánta súper carga
+const BURLA_ESPERA := 4.0        # entre burla y burla
+const BURLA_CASTIGO := 1.25      # los golpes que recibe burlándose entran más fuerte
+var burlando := false
+var burla_espera := 0.0
+static var _burlas := {}
 var hit_done := false          # el golpe actual ya conectó
 var holding_back := false
 var lanzando := false          # el golpe actual es tirar el objeto, no un golpe cuerpo a cuerpo
@@ -135,6 +143,7 @@ func _physics_process(delta):
 
 	invencible = maxf(0, invencible - delta)
 	guardia_espera = maxf(0, guardia_espera - delta)
+	burla_espera = maxf(0, burla_espera - delta)
 	if guardia < GUARDIA_MAX and guardia_espera <= 0:
 		guardia = minf(GUARDIA_MAX, guardia + GUARDIA_RECARGA * delta)
 		guardia_cambio.emit(guardia)
@@ -204,6 +213,9 @@ func _physics_process(delta):
 		usar("super_golpe")
 		is_attacking = false
 		hacer_super()
+	elif quiere(input, "burla") and puede_burlarse():
+		usar("burla")
+		burlarse()
 
 	# Agacharse
 	var was_crouching := is_crouching
@@ -305,6 +317,7 @@ func read_input(delta: float) -> Dictionary:
 		special = tecla("especial"),
 		throw = tecla("lanzar"),
 		super_golpe = tecla("super_golpe"),
+		burla = tecla("burla"),
 	}
 	var jump_held := tecla("saltar")
 	# joystick: cruceta o palanca izquierda, A salta, X golpe, Y especial, B patada, RB lanzar, LB súper
@@ -322,6 +335,7 @@ func read_input(delta: float) -> Dictionary:
 		inp.kick = inp.kick or Input.is_joy_button_pressed(joy, JOY_BUTTON_B)
 		inp.throw = inp.get("throw", false) or Input.is_joy_button_pressed(joy, JOY_BUTTON_RIGHT_SHOULDER)
 		inp.super_golpe = inp.get("super_golpe", false) or Input.is_joy_button_pressed(joy, JOY_BUTTON_LEFT_SHOULDER)
+		inp.burla = inp.get("burla", false) or Input.is_joy_button_pressed(joy, JOY_BUTTON_BACK)
 		jump_held = jump_held or Input.is_joy_button_pressed(joy, JOY_BUTTON_A)
 	inp.jump = jump_held and not jump_prev   # salta al apretar, no mientras se mantiene
 	jump_prev = jump_held
@@ -419,6 +433,10 @@ func ai_input(delta: float) -> Dictionary:
 	if dist > 380 and is_on_floor() and not is_attacking and randf() < lerpf(0.003, 0.02, d):
 		pique(signf(opponent.global_position.x - global_position.x))
 		return {}
+
+	# burla: con el rival lejos o en el piso, de vez en cuando
+	if (opponent.derribado or dist > 420) and puede_burlarse() and randf() < 0.004:
+		return {burla = true}
 
 	# castigar: el rival tiró un golpe que no llegó y está terminando el movimiento
 	if opponent.is_attacking and opponent.hit_done and not opponent.lanzando and dist < attack_reach + 30 \
@@ -734,7 +752,7 @@ func contraatacar(from_dir: float):
 ## Anota cuándo se apretó cada acción (el flanco: de suelta a apretada).
 func registrar_apretadas(input: Dictionary):
 	var ahora := Time.get_ticks_msec()
-	for a in ["attack", "kick", "special", "throw", "super_golpe"]:
+	for a in ["attack", "kick", "special", "throw", "super_golpe", "burla"]:
 		var ap: bool = input.get(a, false)
 		if ap and not antes.get(a, false):
 			apretado_en[a] = ahora
@@ -990,6 +1008,9 @@ func take_hit(damage: int, from_dir: float, golpe := "attack", aereo := false):
 		return
 	# el agarre no se bloquea; un golpe que viene de un salto no se para agachado (hay que cubrirse parado)
 	# la barrida (golpe bajo) solo se para agachado
+	if burlando:
+		damage = roundi(damage * BURLA_CASTIGO)   # agarrado burlándose: entra más fuerte
+		burlando = false
 	var blocked := is_blocking() and golpe != "agarre" and not (aereo and is_crouching) \
 			and not (golpe == "barrida" and not is_crouching)
 	# combo: si todavía estaba aturdido por el golpe anterior, cuenta como golpe seguido
@@ -1080,6 +1101,8 @@ func reset(pos: Vector2):
 	current_health = max_health
 	guardia = GUARDIA_MAX
 	guardia_espera = 0
+	burlando = false
+	burla_espera = 0
 	guardia_cambio.emit(guardia)
 	is_ko = false
 	is_attacking = false
@@ -1297,3 +1320,39 @@ func zafado(frente: float):
 	opponent.especial_usado.emit("¡SE ZAFÓ!", "zafo")
 	if sprite.sprite_frames.has_animation("hurt"):
 		sprite.play("hurt")
+
+
+# ---------- burla ----------
+
+func puede_burlarse() -> bool:
+	return burla_espera <= 0 and not is_attacking and is_on_floor() and not is_crouching and stun <= 0
+
+## Provoca con una frase: carga un poco la súper, pero un instante no se puede cubrir y lo que entra pega más.
+func burlarse():
+	burlando = true
+	is_attacking = true
+	hit_done = true
+	burla_espera = BURLA_ESPERA
+	velocity.x = 0
+	var anim := "victoria" if sprite.sprite_frames.has_animation("victoria") else "special"
+	if sprite.sprite_frames.has_animation(anim):
+		sprite.play(anim)
+	burla_dicha.emit(texto_burla())
+	cargar_super(BURLA_SUPER)
+	await get_tree().create_timer(BURLA_DURA).timeout
+	if burlando:
+		burlando = false
+		if not is_ko and not derribado and stun <= 0:
+			is_attacking = false
+			sprite.play("idle")
+
+func texto_burla() -> String:
+	if _burlas.is_empty():
+		var a := FileAccess.open("res://data/burlas.json", FileAccess.READ)
+		if a:
+			_burlas = JSON.parse_string(a.get_as_text())
+	var id := scene_file_path.get_file().get_basename()
+	var propias: Array = _burlas.get(id, [])
+	var generales: Array = _burlas.get("generales", ["¿Eso es todo?"])
+	var lista: Array = propias if (not propias.is_empty() and randf() < 0.7) else generales
+	return lista[randi() % lista.size()]

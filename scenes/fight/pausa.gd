@@ -14,6 +14,7 @@ func texto_controles() -> String:
 		"Agarre (solo los luchadores que lo tienen): golpe + patada juntos, pegado al rival. No se bloquea, pero te zafás apretando golpe + patada justo cuando te agarran. Los golpes desde un salto no se paran agachado.",
 		"Barrida: agachado + patada. Solo se para agachado y derriba. Doble toque adelante: pique. Doble toque atrás: saltito que esquiva.",
 		"Contragolpe: pegarle al rival mientras arranca su golpe hace un 30% más de daño.",
+		"Burla (U · Versus J1: T · joystick: Select): provocás y cargás súper, pero un instante quedás sin poder cubrirte.",
 		"Guardia: cubrirse gasta la rayita celeste. Si se termina, se rompe y quedás mareado.",
 		"Rincón: saltá por encima del rival para salir, o cubrite contra la pared para empujarlo."])
 
