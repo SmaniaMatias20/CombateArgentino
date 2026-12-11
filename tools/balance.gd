@@ -1,7 +1,7 @@
 extends SceneTree
 ## Simulación de balance: la computadora pelea contra sí misma, todos contra todos.
 ## Uso (sin ventana y a toda velocidad):
-##   godot --headless --fixed-fps 60 -s tools/balance.gd -- [desde] [hasta] [salida.csv]
+##   godot --headless --fixed-fps 60 -s tools/balance.gd -- [desde] [hasta] [salida.csv] [solo_id]
 ## Pelea los pares de luchadores con índice de par entre "desde" y "hasta" (para repartir en varios procesos).
 ## Cada par pelea dos veces (cambiando de lado), a 1 round, con la IA a dificultad 0,6 de los dos lados.
 
@@ -13,9 +13,11 @@ func _init():
 	P.opciones.tiempo = 3            # 99 segundos
 	var F: Array = P.fighters()
 	var pares := []
+	var solo: String = args[3] if args.size() > 3 else ""   # opcional: solo los pares de este luchador
 	for i in F.size():
 		for j in range(i + 1, F.size()):
-			pares.append([i, j])
+			if solo == "" or F[i].id == solo or F[j].id == solo:
+				pares.append([i, j])
 	var desde := int(args[0]) if args.size() > 0 else 0
 	var hasta := int(args[1]) if args.size() > 1 else pares.size()
 	var salida: String = args[2] if args.size() > 2 else "user://balance.csv"

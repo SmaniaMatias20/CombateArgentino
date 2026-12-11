@@ -129,6 +129,7 @@ func _ready():
 		fx_frames[n] = armar_fx(load(FX_DIR + n + ".png"))
 	player.knocked_out.connect(on_ko)
 	enemy.knocked_out.connect(on_ko)
+	await pantalla_consejo()
 	start_round()
 
 ## Empuje entre luchadores: si están los dos en el piso y se pisan, se separan.
@@ -178,6 +179,10 @@ func _process(delta):
 			end_round(true)
 
 func _unhandled_input(event):
+	if consejo_capa and (event.is_action_pressed("ui_accept") or (event is InputEventScreenTouch and event.pressed)):
+		consejo_seguir = true
+		get_viewport().set_input_as_handled()
+		return
 	if Partida.modo == Partida.Modo.PRACTICA and event is InputEventKey and event.pressed and not event.echo:
 		var modos := {KEY_1: "quieto", KEY_2: "cubrirse", KEY_3: "pelea"}
 		if modos.has(event.keycode):
@@ -915,3 +920,43 @@ func objeto_de(f) -> Node2D:
 		sf.add_frame("default", fx_frames["px_fuerte"].get_frame_texture("default", 0))
 		s.sprite_frames = sf
 	return s
+
+
+# ---------- pantalla de carga con consejo ----------
+
+var consejo_capa: CanvasLayer
+var consejo_seguir := false
+
+## Antes de la pelea: un consejo de juego. Se va solo o con ENTER. (Sin ventana, en las pruebas, no se muestra.)
+func pantalla_consejo():
+	if DisplayServer.get_name() == "headless" or Partida.modo in [Partida.Modo.TUTORIAL, Partida.Modo.PRACTICA]:
+		return
+	var arch := FileAccess.open("res://data/consejos.json", FileAccess.READ)
+	if arch == null:
+		return
+	var lista: Array = JSON.parse_string(arch.get_as_text())
+	set_fighters_active(false)
+	consejo_capa = CanvasLayer.new()
+	consejo_capa.layer = 40
+	add_child(consejo_capa)
+	var fondo := ColorRect.new()
+	fondo.color = Color(0.03, 0.04, 0.09, 0.93)
+	fondo.size = Vector2(1152, 648)
+	consejo_capa.add_child(fondo)
+	var caja := Estilo.panel(Vector2(196, 230), Vector2(760, 170), Estilo.ORO)
+	consejo_capa.add_child(caja)
+	caja.add_child(Estilo.etiqueta("💡  CONSEJO", 22, Vector2(0, 12), Vector2(760, 30), Estilo.ORO))
+	var t := Estilo.etiqueta(lista[randi() % lista.size()], 22, Vector2(30, 52), Vector2(700, 100))
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	caja.add_child(t)
+	consejo_capa.add_child(Estilo.etiqueta("ENTER para seguir", 15, Vector2(0, 560), Vector2(1152, 24), Color(1, 1, 1, 0.6)))
+	consejo_seguir = false
+	var hasta := Time.get_ticks_msec() + 3200
+	while Time.get_ticks_msec() < hasta and not consejo_seguir:
+		await get_tree().process_frame
+	var tw := create_tween()
+	tw.tween_property(fondo, "color:a", 0.0, 0.25)
+	tw.parallel().tween_property(caja, "modulate:a", 0.0, 0.2)
+	await tw.finished
+	consejo_capa.queue_free()
+	consejo_capa = null

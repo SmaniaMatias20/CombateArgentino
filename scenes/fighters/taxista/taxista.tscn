@@ -312,9 +312,9 @@ size = Vector2(73, 153)
 [node name="taxista" type="CharacterBody2D"]
 script = ExtResource("1_base")
 fighter_name = "El Tachero"
-speed = 180
-jump_force = -420
-max_health = 112
+speed = 200
+jump_force = -470
+max_health = 118
 attack_hit_frame = 1
 kick_hit_frame = 2
 special_hit_frame = 4

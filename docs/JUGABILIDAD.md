@@ -222,6 +222,12 @@ Estados visibles: violeta = lento (maldición), dorado = potenciado, celeste = e
 
 **Balance con especiales:** dos rondas de simulación (3480 peleas). Se bajaron el escudo, las curas y los robos de vida, se reforzaron la embestida, la patada del Gaucho y la maldición, y "aparecer detrás" ahora pega por la espalda. Quedó entre 25 % y 65 % de victorias (con un margen de ±9 por azar); el Delivery es el más flojo y se le subió la vida.
 
+**Balance con animaciones nuevas, burla y zafarse (dic. 2026):** 870 peleas, todos contra todos. Quedó entre 33 % y 60 % (margen ±6,5 por azar). El único bajo era El Tachero (33 %): se le subió velocidad (180 → 200), salto (-420 → -470) y vida (112 → 118) y pasó a 40 %. Con un cuarto argumento `balance.gd` simula solo los pares de un luchador.
+
+## Consejos antes de pelear
+
+Antes de cada combate (menos Práctica y Tutorial) aparece un consejo al azar de `data/consejos.json` durante 3 s o hasta ENTER. Sin ventana (pruebas automáticas) no se muestra.
+
 ## Torneo por región y trofeos
 
 Desde el menú, **TORNEO**: se elige una región y un luchador, y se pelean **5 peleas** en escenarios de esa región (`REGIONES` en `autoload/partida.gd`). Los rivales son primero los "locales" de la región; el último es el campeón regional (50 % más de vida). Usa la misma pantalla del Obelisco que la torre, con el campeón en el casillero rojo.
