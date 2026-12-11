@@ -1,8 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" uid="uid://oblh4hmuf6vy" path="res://scenes/fighters/base/base_fighter.gd" id="1_base"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/idle/1.png" id="2_idle1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/idle/2.png" id="3_idle2"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/crouch/1.png" id="8_crouch1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/crouch/2.png" id="9_crouch2"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/special/1.png" id="11_special1"]
@@ -58,18 +56,53 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/victoria/7.png" id="n_victoria7"]
 [ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/victoria/8.png" id="n_victoria8"]
 
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/idle/1.png" id="n_idle1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/idle/2.png" id="n_idle2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/idle/3.png" id="n_idle3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/idle/4.png" id="n_idle4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/idle/5.png" id="n_idle5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/idle/6.png" id="n_idle6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/idle/7.png" id="n_idle7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/idle/8.png" id="n_idle8"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/agarre/1.png" id="n_agarre1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/agarre/2.png" id="n_agarre2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/agarre/3.png" id="n_agarre3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/agarre/4.png" id="n_agarre4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/agarre/5.png" id="n_agarre5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/agarre/6.png" id="n_agarre6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/agarre/7.png" id="n_agarre7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighters/kiosquero/agarre/8.png" id="n_agarre8"]
+
 [sub_resource type="SpriteFrames" id="SpriteFrames_1"]
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("2_idle1")
+"texture": ExtResource("n_idle1")
 }, {
 "duration": 1.0,
-"texture": ExtResource("3_idle2")
+"texture": ExtResource("n_idle2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_idle3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_idle4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_idle5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_idle6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_idle7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_idle8")
 }],
 "loop": true,
 "name": &"idle",
-"speed": 3.0
+"speed": 8.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -279,6 +312,35 @@ animations = [{
 "loop": false,
 "name": &"victoria",
 "speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("n_agarre1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_agarre2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_agarre3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_agarre4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_agarre5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_agarre6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_agarre7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("n_agarre8")
+}],
+"loop": false,
+"name": &"agarre",
+"speed": 24.0
 }]
 
 [sub_resource type="RectangleShape2D" id="Shape_standard"]

@@ -7,7 +7,7 @@
 - **Objeto de El Dealer:** la bolsita tiene relleno verde que se pierde al sacar el fondo; además conviene cambiarla por otro objeto para la clasificación por edad.
 - **Remates propios:** una hoja de 6 a 8 cuadros por luchador en `assets/sprites/remates/<id>.png` (y objetos grandes aparte si hacen falta). Hoy usan el especial y efectos.
 - **Copas:** hoy se dibujan provisorias. Faltan los sprites de bronce, plata y oro por región (`assets/ui/copas/<region>.png`) y la Copa Nacional (`nacional.png`).
-- **Caminata, salto y victoria nuevos: los 30 luchadores.** Próxima tanda sugerida: quieto (6 a 8 cuadros) y agarre. El Delivery ya tiene además retroceso y agarre (falta su retrato nuevo). Correcciones opcionales: remera SEGURIDAD del Patovica, anteojos y pañuelo de la Maestra, medias de red de la Drag, panza del Plomero.
+- **Caminata, salto y victoria nuevos: los 30 luchadores.** Próxima tanda sugerida: quieto (6 a 8 cuadros) y agarre. El Delivery ya tiene además retroceso y agarre (falta su retrato nuevo); El Kiosquero, quieto y agarre. Correcciones opcionales: remera SEGURIDAD del Patovica, anteojos y pañuelo de la Maestra, medias de red de la Drag, panza del Plomero.
 - **Más cuadros:** retroceder, agarre, barrida y victoria (hoy la barrida usa el último cuadro de agachado).
 - **Jefe final propio:** hoy es un luchador al azar con más vida. Con sprites propios se puede hacer jugable como desbloqueo.
 - **Trajes alternativos como sprites:** el cambio de color automático deja algunos puntitos en un par de luchadores.
