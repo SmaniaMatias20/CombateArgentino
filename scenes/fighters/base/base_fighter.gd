@@ -755,7 +755,8 @@ func golpe_y_patada_juntos() -> bool:
 	return ahora - g < MARGEN_MS and ahora - p < MARGEN_MS and absi(g - p) <= AGARRE_JUNTOS_MS
 
 func puede_agarrar() -> bool:
-	return not is_attacking and is_on_floor() and not is_crouching and opponent != null \
+	# solo los luchadores que tienen la animación de agarre pueden agarrar
+	return sprite.sprite_frames.has_animation("agarre") and not is_attacking and is_on_floor() and not is_crouching and opponent != null \
 		and not opponent.is_ko and not opponent.derribado and opponent.invencible <= 0 and opponent.is_on_floor()
 
 ## Agarre: si el rival está pegado, lo revolea (no se puede bloquear). Si no, es un manotazo al aire.

@@ -11,7 +11,7 @@ func texto_controles() -> String:
 		"Para cubrirse: agacharse o caminar hacia atrás. Las teclas se cambian en Opciones > Controles.",
 		"La barra de SÚPER se carga pegando y recibiendo golpes: cuando titila, está lista.",
 		"Combos: si el golpe conecta, seguí con patada y después especial (y la súper si está llena).",
-		"Agarre: golpe + patada juntos, pegado al rival. No se bloquea. Los golpes desde un salto no se paran agachado.",
+		"Agarre (solo los luchadores que lo tienen): golpe + patada juntos, pegado al rival. No se bloquea. Los golpes desde un salto no se paran agachado.",
 		"Barrida: agachado + patada. Solo se para agachado y derriba. Doble toque adelante: pique. Doble toque atrás: saltito que esquiva.",
 		"Contragolpe: pegarle al rival mientras arranca su golpe hace un 30% más de daño.",
 		"Guardia: cubrirse gasta la rayita celeste. Si se termina, se rompe y quedás mareado.",
