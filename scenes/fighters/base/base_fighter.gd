@@ -738,6 +738,7 @@ func registrar_apretadas(input: Dictionary):
 		var ap: bool = input.get(a, false)
 		if ap and not antes.get(a, false):
 			apretado_en[a] = ahora
+			tocado_en[a] = ahora
 		antes[a] = ap
 
 ## La acción está apretada, o se apretó hace muy poco (margen de entrada).
@@ -765,12 +766,18 @@ func agarrar():
 	usar("kick")
 	attack("agarre")   # si no tiene la animación propia, usa la del golpe
 	hit_done = true          # el movimiento no pega como golpe normal
-	await get_tree().create_timer(0.12).timeout
+	var inicio := Time.get_ticks_msec()
+	if opponent and not opponent.is_player:
+		opponent.ia_zafar(inicio)
+	await get_tree().create_timer(AGARRE_DEMORA).timeout
 	if not is_attacking or opponent == null or opponent.is_ko or opponent.derribado:
 		return
 	var dx := opponent.global_position.x - global_position.x
 	var frente := -1.0 if sprite.flip_h else 1.0
 	if absf(dx) <= AGARRE_ALCANCE and signf(dx) == frente and opponent.invencible <= 0:
+		if opponent.se_zafa(inicio):
+			zafado(frente)
+			return
 		var vida_antes: int = opponent.current_health
 		opponent.take_hit(AGARRE_DANO, frente, "agarre")
 		conecto = true
@@ -874,6 +881,9 @@ const AGARRE_JUNTOS_MS := 130    # cuán juntos tienen que apretarse golpe y pat
 ## Margen de entrada: una tecla apretada se recuerda este tiempo (para encadenar combos sin precisión de reloj).
 const MARGEN_MS := 150
 var apretado_en := {}            # acción -> momento en que se apretó (ms)
+var tocado_en := {}              # igual, pero no se borra al usarla (para zafarse del agarre)
+const ZAFAR_ANTES_MS := 120      # se puede apretar un poquito antes de que lo agarren
+const AGARRE_DEMORA := 0.25      # tiempo entre que estira los brazos y lo agarra (ventana para zafarse)
 var antes := {}                  # acción -> si estaba apretada el cuadro anterior
 
 # ---------- súper ----------
@@ -1256,3 +1266,34 @@ func nombre_corto() -> String:
 
 func nombre_completo() -> String:
 	return ("%s, %s" % [nombre_pila, fighter_name]) if nombre_pila != "" else fighter_name
+
+
+# ---------- zafarse del agarre ----------
+
+## ¿Apretó golpe + patada (juntos) desde un poquito antes de que lo agarren hasta que lo agarran?
+func se_zafa(inicio: int) -> bool:
+	if not can_act or stun > 0.6:
+		return false
+	var desde := inicio - ZAFAR_ANTES_MS
+	var g: int = tocado_en.get("attack", -100000)
+	var p: int = tocado_en.get("kick", -100000)
+	return g >= desde and p >= desde and absi(g - p) <= AGARRE_JUNTOS_MS * 2
+
+## La IA a veces se zafa (más seguido cuanto más difícil): simula apretar los dos botones.
+func ia_zafar(inicio: int):
+	if randf() < lerpf(0.05, 0.45, dificultad):
+		await get_tree().create_timer(randf_range(0.05, AGARRE_DEMORA - 0.05)).timeout
+		tocado_en["attack"] = Time.get_ticks_msec()
+		tocado_en["kick"] = Time.get_ticks_msec()
+
+## El rival se soltó: los dos se separan y el que agarró queda un instante sin poder hacer nada.
+func zafado(frente: float):
+	is_attacking = false
+	stun = maxf(stun, 0.3)
+	velocity.x = -frente * 320
+	opponent.velocity.x = frente * 320
+	opponent.tocado_en.clear()
+	opponent.flash(Color(0.7, 1, 0.7))
+	opponent.especial_usado.emit("¡SE ZAFÓ!", "zafo")
+	if sprite.sprite_frames.has_animation("hurt"):
+		sprite.play("hurt")

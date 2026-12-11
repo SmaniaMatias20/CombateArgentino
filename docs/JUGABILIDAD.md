@@ -46,6 +46,8 @@ Los datos están en `data/remates.json` (`nombre`, `frase`, `tipo`). Tipos: `apl
 
 **Solo lo tienen los luchadores con animación de agarre** (`agarre` en su escena): hoy El Delivery, El Kiosquero, El Plomero, El Hincha y El Rockero. Los demás no pueden agarrar (golpe + patada juntos hace un golpe normal) y la IA tampoco lo intenta. Se suma solo al importar su hoja.
 
+**Zafarse:** el agarre tarda 0,25 s en cerrarse (`AGARRE_DEMORA`). Si el agarrado aprieta golpe + patada juntos en ese momento (o hasta 120 ms antes, `ZAFAR_ANTES_MS`), se suelta: «¡SE ZAFÓ!», los dos se separan y el que agarró queda 0,3 s sin poder actuar. Cualquier luchador puede zafarse, tenga o no agarre propio. La IA se zafa entre un 5 % y un 45 % de las veces según la dificultad.
+
 **Golpe + patada juntos** (apretados con menos de 0,13 s de diferencia), pegado al rival (100 px). **No se puede bloquear**: saca 14 y lo derriba. Si el rival no está cerca, es un manotazo al aire que te deja expuesto. La IA lo usa contra quien se encierra cubriéndose. En pantalla táctil: apretar GOLPE y PATADA a la vez.
 
 ## Derribos

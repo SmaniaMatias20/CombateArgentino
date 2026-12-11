@@ -300,6 +300,8 @@ func on_especial(nombre: String, tipo: String, f):
 			efecto("anillo_violeta", o.global_position + Vector2(0, -o.altura * 0.55), 1.2)
 		"teletransporte": efecto("px_polvo", f.global_position, 0.8)
 		"embestida": efecto("px_polvo", f.global_position, 1.0)
+		"zafo":
+			efecto("px_onda", pecho, 0.9)
 		"guardia_rota":
 			efecto("px_mareo", f.global_position + Vector2(0, -f.altura - 10), 0.9)
 			sacudida = 6.0
