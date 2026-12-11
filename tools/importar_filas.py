@@ -33,7 +33,8 @@ def mascara(rgb):
 
 def filas(rgb):
     fondo, _ = mascara(rgb)
-    ys = np.where((~fondo).mean(1) > 0.8)[0]   # línea separadora: casi toda la fila sin verde claro
+    oscuro = ~fondo & (rgb.sum(2) < 260)
+    ys = np.where(oscuro.mean(1) > 0.8)[0]   # línea separadora: casi toda la fila oscura (negra o verde oscuro)
     if len(ys) == 0:
         # sin líneas separadoras: se corta por las franjas horizontales vacías
         vacio = np.where((~fondo).mean(1) < 0.002)[0]
