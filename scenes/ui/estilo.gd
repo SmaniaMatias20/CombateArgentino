@@ -186,16 +186,28 @@ static func copa(padre: Node, centro: Vector2, region: String, nivel: int, tam :
 	padre.add_child(n)
 	var ruta := "res://assets/ui/copas/%s.png" % region
 	if ResourceLoader.exists(ruta):
+		# la copa va con sus colores; el nivel (bronce, plata, oro) es el brillo de atrás y el pedestal
+		if nivel > 0:
+			var halo := Polygon2D.new()
+			var pts := PackedVector2Array()
+			for i in 32:
+				pts.append(Vector2.from_angle(TAU * i / 32.0) * 58)
+			halo.polygon = pts
+			halo.color = Color(METAL[nivel], 0.38)
+			n.add_child(halo)
+			var tw := halo.create_tween().set_loops()
+			tw.tween_property(halo, "scale", Vector2(1.08, 1.08), 0.9).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(halo, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_SINE)
+			var pedestal := Polygon2D.new()
+			pedestal.polygon = PackedVector2Array([Vector2(-40, 52), Vector2(40, 52), Vector2(34, 62), Vector2(-34, 62)])
+			pedestal.color = METAL[nivel]
+			n.add_child(pedestal)
 		var s := Sprite2D.new()
 		s.texture = load(ruta)
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		s.scale = Vector2.ONE * (110.0 / maxf(s.texture.get_width(), s.texture.get_height()))
 		if nivel == 0:
-			s.modulate = Color(0.2, 0.2, 0.28, 0.9)     # silueta: todavía no ganada
-		elif nivel == 1:
-			s.modulate = Color(1.0, 0.62, 0.4)          # bronce
-		elif nivel == 2:
-			s.modulate = Color(0.85, 0.9, 1.0)          # plata (sobre dorado queda claro)
-			s.self_modulate = Color(0.92, 0.95, 1.0)
+			s.modulate = Color(0.12, 0.12, 0.18, 0.85)   # silueta: todavía no ganada
 		n.add_child(s)
 		return n
 	var c: Color = METAL[nivel]

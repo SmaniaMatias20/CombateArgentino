@@ -66,3 +66,7 @@ Nombre, frase y tipo de efecto de cada luchador. Hoja propia opcional en `assets
 ## Nombres de los luchadores (`data/nombres.json`)
 
 Cada luchador tiene nombre de pila y apodo (su oficio, el `fighter_name` de la escena): «Damián, El Tío Borracho». La selección muestra el nombre grande y el apodo abajo; la presentación «DAMIÁN VS DOÑA EULALIA» con los apodos; el HUD de la pelea solo el apodo; carteles de victoria, torre, vitrina y finales usan el nombre. En el código: `Partida.nombres()`, y en el luchador `nombre_pila`, `nombre_corto()`, `nombre_completo()`.
+
+## Copas (`assets/ui/copas/<region>.png`, `nacional.png`)
+
+Una imagen a todo color por copa (512 × 512, fondo transparente), recortadas de `assets/sprites/source/copas/copas.png`. El nivel no tiñe la copa: se muestra con un brillo de fondo y un pedestal de bronce, plata u oro (`Estilo.copa`). Sin ganar, la copa se ve como silueta oscura.
