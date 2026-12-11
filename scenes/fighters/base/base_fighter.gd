@@ -90,6 +90,7 @@ const BURLA_CASTIGO := 1.25      # los golpes que recibe burlándose entran más
 var burlando := false
 var burla_espera := 0.0
 static var _burlas := {}
+var clima := "sol"            # lo pone la pelea: piso mojado resbala, nieve frena
 var hit_done := false          # el golpe actual ya conectó
 var holding_back := false
 var lanzando := false          # el golpe actual es tirar el objeto, no un golpe cuerpo a cuerpo
@@ -177,6 +178,7 @@ func _physics_process(delta):
 		move_and_slide()
 		return
 
+	var vx_antes := velocity.x
 	var input := read_input(delta) if can_act else {}
 	var direction: float = input.get("direction", 0.0)
 	holding_back = direction != 0 and opponent != null and sign(direction) != sign(opponent.global_position.x - global_position.x)
@@ -233,6 +235,8 @@ func _physics_process(delta):
 			sprite.play("crouch")
 	elif not is_attacking:
 		velocity.x = direction * speed * factor_velocidad()
+		if piso_mojado() and is_on_floor() and (direction == 0 or signf(direction) != signf(vx_antes)):
+			velocity.x = move_toward(vx_antes, velocity.x, 1100 * delta)   # piso mojado: patina al frenar
 
 		if input.get("jump", false) and is_on_floor():
 			velocity.y = jump_force
@@ -253,7 +257,7 @@ func _physics_process(delta):
 		else:
 			sprite.play("idle")
 	elif is_on_floor():
-		velocity.x = 0
+		velocity.x = move_toward(vx_antes, 0, 1100 * delta) if piso_mojado() else 0.0
 
 	move_and_slide()
 
@@ -554,8 +558,11 @@ func tiene_especial() -> bool:
 		cargar_especial()
 	return esp.has("tipo")
 
+func piso_mojado() -> bool:
+	return clima in ["lluvia", "tormenta", "llovizna"]
+
 func factor_velocidad() -> float:
-	var f := 1.0
+	var f := 0.85 if clima in ["nieve", "ventisca"] else 1.0
 	if lento > 0:
 		f *= 0.6
 	if potenciado > 0 and potencia == "velocidad":
@@ -1048,7 +1055,7 @@ func take_hit(damage: int, from_dir: float, golpe := "attack", aereo := false):
 	is_attacking = false
 	lanzando = false
 	# en pleno combo el empujón es menor, para que el siguiente golpe llegue
-	velocity.x = from_dir * KNOCKBACK * (0.4 if blocked else (0.45 if combo_recibido > 1 else 0.7 if stun > 0 else 1.0))
+	velocity.x = from_dir * KNOCKBACK * (1.25 if piso_mojado() else 1.0) * (0.4 if blocked else (0.45 if combo_recibido > 1 else 0.7 if stun > 0 else 1.0))
 	flash(Color(0.6, 0.8, 1) if blocked else Color(1, 0.35, 0.35))
 	# punto de contacto: a la altura del pecho (o de la cabeza si está agachado), del lado del golpe
 	var punto := global_position + Vector2(-from_dir * 28, -altura * (0.33 if is_crouching else 0.58))

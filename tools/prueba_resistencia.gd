@@ -27,6 +27,7 @@ func _init():
 	var F: Array = P.fighters()
 	var S: Array = P.stages()
 	var modos := [P.Modo.CPU, P.Modo.SUPERVIVENCIA, P.Modo.TORRE, P.Modo.PRACTICA]
+	P.clima_elegido = "azar"   # en Contra la PC prueba todos los climas (y sus efectos)
 	var hechas := 0
 	var cuadros_total := 0
 	for n in peleas:

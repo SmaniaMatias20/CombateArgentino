@@ -466,3 +466,18 @@ func superv_perdio() -> bool:
 		guardar()
 		return true
 	return false
+
+
+# ---------- clima elegido (Contra la PC y Versus) ----------
+const CLIMAS := ["auto", "sol", "lluvia", "tormenta", "nieve", "granizo", "viento", "azar"]
+const NOMBRE_CLIMA := {auto = "AUTOMÁTICO", sol = "DESPEJADO", lluvia = "LLUVIA", tormenta = "TORMENTA",
+	nieve = "NIEVE", granizo = "GRANIZO", viento = "VIENTO", azar = "AL AZAR"}
+var clima_elegido := "auto"
+
+## El clima que pide la pelea: "" = el automático del escenario.
+func clima_forzado() -> String:
+	if not modo in [Modo.CPU, Modo.VERSUS] or clima_elegido == "auto":
+		return ""
+	if clima_elegido == "azar":
+		return ["sol", "lluvia", "tormenta", "nieve", "granizo", "viento"][randi() % 6]
+	return clima_elegido

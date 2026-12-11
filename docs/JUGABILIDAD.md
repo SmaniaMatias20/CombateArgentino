@@ -224,6 +224,15 @@ Estados visibles: violeta = lento (maldición), dorado = potenciado, celeste = e
 
 **Balance con animaciones nuevas, burla y zafarse (dic. 2026):** 870 peleas, todos contra todos. Quedó entre 33 % y 60 % (margen ±6,5 por azar). El único bajo era El Tachero (33 %): se le subió velocidad (180 → 200), salto (-420 → -470) y vida (112 → 118) y pasó a 40 %. Con un cuarto argumento `balance.gd` simula solo los pares de un luchador.
 
+## Clima elegible y sus efectos
+
+En Contra la PC y Versus, en el paso de elegir escenario, la tecla **C** cambia el clima: Automático (el del escenario, por defecto), Despejado, Lluvia, Tormenta, Nieve, Granizo, Viento o Al azar (`Partida.clima_elegido`). Torre, Torneo y Supervivencia siempre usan el automático. Efectos (valen también con el clima automático):
+
+- **Lluvia, tormenta y llovizna:** piso mojado. Al frenar o cambiar de dirección se patina (desaceleración 1100 px/s²) y los empujones de los golpes llegan un 25 % más lejos.
+- **Nieve y ventisca:** todos caminan un 15 % más lento.
+- **Viento y ventisca:** los objetos lanzados se desvían hacia arriba o hacia abajo (`Lanzable.viento`).
+- **Granizo:** cada 3 a 6 s una piedra le pega a uno de los dos al azar: 1 de daño, nunca deja K.O.
+
 ## Consejos antes de pelear
 
 Antes de cada combate (menos Práctica y Tutorial) aparece un consejo al azar de `data/consejos.json` durante 3 s o hasta ENTER. Sin ventana (pruebas automáticas) no se muestra.

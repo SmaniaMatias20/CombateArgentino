@@ -8,6 +8,7 @@ const ESCALA := 0.4
 const ALCANCE_X := 42.0        # qué tan cerca tiene que pasar del rival para pegarle
 const DISTANCIA_MAX := 1400.0  # si se va tan lejos sin pegar, desaparece
 
+static var viento := 0.0       # px/s que el viento lo sube o baja (lo pone la pelea)
 var dueno: CharacterBody2D
 var dir := 1.0
 var sprite: AnimatedSprite2D
@@ -46,6 +47,7 @@ func _physics_process(delta: float):
 		return
 	var paso: float = VELOCIDAD * dir * delta
 	position.x += paso
+	position.y += viento * delta     # con viento se desvía
 	recorrido += absf(paso)
 	if recorrido > DISTANCIA_MAX:
 		queue_free()

@@ -52,6 +52,8 @@ var estado := Estado.PRESENTACION
 var round_num := 0
 var wins := {p1 = 0, cpu = 0}
 var time_left := 0.0
+var clima_actual := "sol"
+var granizo_espera := 4.0
 var ultimo_ko := {}          # {lado, golpe} del golpe que dejó K.O.
 var remates := {}
 var stats := {p1 = {conectados = 0, bloqueados = 0, combo = 0, contras = 0, guardias = 0},
@@ -88,6 +90,7 @@ func _ready():
 		var clima = CLIMA.new()
 		clima.preparar(stage_id(), stage.get_node_or_null("camera"))
 		add_child(clima)
+		clima_actual = clima.tipo
 	if Partida.player_alt:
 		player.usar_traje_alt()
 	if Partida.enemy_alt:
@@ -129,6 +132,10 @@ func _ready():
 		fx_frames[n] = armar_fx(load(FX_DIR + n + ".png"))
 	player.knocked_out.connect(on_ko)
 	enemy.knocked_out.connect(on_ko)
+	for f in [player, enemy]:
+		f.clima = clima_actual
+	var Lz = load("res://scenes/fight/lanzable.gd")
+	Lz.viento = (40.0 if randf() < 0.5 else -55.0) if clima_actual in ["viento", "ventisca"] else 0.0
 	await pantalla_consejo()
 	start_round()
 
@@ -174,6 +181,11 @@ func _process(delta):
 		return
 	if estado == Estado.PELEA and not congelado and round_time > 0:
 		time_left -= delta
+	if estado == Estado.PELEA and not congelado and clima_actual == "granizo":
+		granizo_espera -= delta
+		if granizo_espera <= 0:
+			granizo_espera = randf_range(3.0, 6.0)
+			piedra_granizo(player if randf() < 0.5 else enemy)
 		hud.set_time(maxi(0, ceili(time_left)))
 		if time_left <= 0:
 			end_round(true)
@@ -960,3 +972,13 @@ func pantalla_consejo():
 	await tw.finished
 	consejo_capa.queue_free()
 	consejo_capa = null
+
+
+## Granizo: cada tanto una piedra le pega a uno (1 de daño, nunca deja K.O.).
+func piedra_granizo(f):
+	if f.is_ko or f.derribado or f.current_health <= 1:
+		return
+	f.current_health -= 1
+	f.health_changed.emit(f.current_health, f.max_health)
+	f.flash(Color(0.8, 0.9, 1.0))
+	efecto("px_debil", f.global_position + Vector2(0, -f.altura - 5), 0.6)

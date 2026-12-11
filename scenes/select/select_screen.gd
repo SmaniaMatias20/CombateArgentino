@@ -241,7 +241,7 @@ func refresh():
 			hint.text = "← → ↑ ↓ moverse    ENTER / J elegir    R al azar    C traje (★)    ESC volver"
 		Paso.ESCENARIO:
 			title.text = "ELEGÍ EL ESCENARIO"
-			hint.text = "← → ↑ ↓ elegir    ENTER / J pelear    ESC volver"
+			hint.text = "← → ↑ ↓ elegir    C clima: %s    ENTER / J pelear    ESC volver" % Partida.NOMBRE_CLIMA[Partida.clima_elegido]
 
 	for i in cells.size():
 		var border := Color(1, 1, 1, 0.15)
@@ -332,6 +332,11 @@ func _unhandled_input(event: InputEvent):
 	elif event.is_action("ui_cancel") or is_key(event, KEY_K):
 		get_viewport().set_input_as_handled()
 		back()
+	elif is_key(event, KEY_C) and paso == Paso.ESCENARIO:
+		get_viewport().set_input_as_handled()
+		var i := Partida.CLIMAS.find(Partida.clima_elegido)
+		Partida.clima_elegido = Partida.CLIMAS[(i + 1) % Partida.CLIMAS.size()]
+		refresh()
 	elif is_key(event, KEY_C) and paso != Paso.ESCENARIO and Partida.gano_torre(fighters[cursor].id):
 		get_viewport().set_input_as_handled()
 		if paso == Paso.LUCHADOR:

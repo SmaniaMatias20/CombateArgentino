@@ -1,7 +1,8 @@
 extends Node2D
 ## Clima de la pelea: lluvia, tormenta (lluvia fuerte con relámpagos), nieve, granizo o viento con polvo.
 ## Algunos escenarios tienen su clima fijo; en los demás a veces llueve o graniza al azar.
-## Es solo visual: no cambia cómo se pelea.
+## En Contra la PC y Versus se puede elegir (Partida.clima_elegido). Los efectos en la pelea están en
+## base_fighter.gd (piso mojado, nieve), lanzable.gd (viento) y fight_scene.gd (granizo).
 
 ## Clima de cada escenario según su región: [clima, probabilidad] en orden; si no sale ninguno, "sol".
 ## Los que tienen un solo clima con probabilidad 1 siempre lo tienen.
@@ -68,6 +69,10 @@ var proximo_rayo := 0.0
 
 func preparar(escenario: String, cam: Camera2D):
 	camara = cam
+	var forzado := Partida.clima_forzado()
+	if forzado != "":
+		tipo = forzado
+		return
 	var r := randf()
 	for op in POR_ESCENARIO.get(escenario, []):
 		if r < op[1]:
