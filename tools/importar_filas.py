@@ -79,8 +79,10 @@ def figuras(rgb, y0, y1, cuadros=0):
         if i in grandes or areas[i] < 6:
             continue
         cx = (cajas[i][1].start + cajas[i][1].stop) / 2
-        mejor = min(range(len(grupos)), key=lambda k: max(0, rango(grupos[k])[0] - cx, cx - rango(grupos[k])[1]))
-        grupos[mejor].append(i)
+        dist = lambda k: max(0, rango(grupos[k])[0] - cx, cx - rango(grupos[k])[1])
+        mejor = min(range(len(grupos)), key=dist)
+        if dist(mejor) < 80:   # lejos de todo (una firma, una marca de agua): se descarta
+            grupos[mejor].append(i)
     # menos cuerpos que cuadros: dos figuras pegadas; se parte la más ancha por la columna con menos dibujo
     cortes = [(None, None)] * len(grupos)
     cuenta = op.sum(0)
